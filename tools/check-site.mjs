@@ -15,7 +15,7 @@ const fail = m => { problems.push(m); if (problems.length <= 40) console.error("
 const ok = m => console.log("✓ " + m);
 
 // 1. every script parses (as an ES module where it is one)
-const scripts = ["app.js", "acct.js", "mishnah.js", "mywords.js", "sw.js", ...fs.readdirSync(path.join(ROOT, "ameilus")).map(f => "ameilus/" + f), ...fs.readdirSync(path.join(ROOT, "_worker")).map(f => "_worker/" + f), ...fs.readdirSync(path.join(ROOT, "tools")).filter(f => /\.m?js$/.test(f)).map(f => "tools/" + f)].filter(f => /\.m?js$/.test(f));
+const scripts = ["app.js", "acct.js", "mishnah.js", "mywords.js", "daf.js", "vendor/daf-renderer.js", "sw.js", ...fs.readdirSync(path.join(ROOT, "ameilus")).map(f => "ameilus/" + f), ...fs.readdirSync(path.join(ROOT, "_worker")).map(f => "_worker/" + f), ...fs.readdirSync(path.join(ROOT, "tools")).filter(f => /\.m?js$/.test(f)).map(f => "tools/" + f)].filter(f => /\.m?js$/.test(f));
 for (const f of scripts) {
   const isModule = /^\s*(import|export)\s/m.test(rd(f)) || f.endsWith(".mjs");
   try { execFileSync(process.execPath, isModule ? ["--input-type=module", "--check"] : ["--check", path.join(ROOT, f)], { input: isModule ? rd(f) : undefined, stdio: ["pipe", "pipe", "pipe"] }); }
