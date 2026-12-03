@@ -2774,8 +2774,13 @@ body.no-colors .dafv-page .st:hover{background:color-mix(in srgb,var(--text) 6%,
 .dafv-sidebtn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .dafv-panel{display:none}
 body.daf-side.on-daf main#view,body.daf-side main#view{max-width:1240px}
-body.daf-side .dafv-split{display:grid;grid-template-columns:minmax(300px,1fr) auto;gap:20px;align-items:start;margin-top:18px}
-body.daf-side .dafv-split .dafv-wrap{margin:0;order:2}
+body.daf-side .dafv-split{display:grid;grid-template-columns:var(--dp-w,380px) 14px minmax(0,1fr);gap:0 6px;align-items:start;margin-top:18px}
+body.daf-side .dafv-split .dafv-wrap{margin:0;order:3;justify-content:center}
+.dafv-resize{display:none}
+body.daf-side .dafv-resize{display:block;order:2;align-self:stretch;cursor:col-resize;border-radius:7px;position:relative;touch-action:none;min-height:200px}
+body.daf-side .dafv-resize::after{content:"";position:absolute;top:0;bottom:0;left:6px;width:2px;border-radius:1px;background:var(--border,#e3e3e3)}
+body.daf-side .dafv-resize:hover::after,body.daf-side .dafv-resize:focus-visible::after,body.daf-resizing .dafv-resize::after{background:var(--accent);width:3px}
+body.daf-resizing{cursor:col-resize;user-select:none}
 body.daf-side .dafv-panel{display:block;order:1;position:sticky;top:72px;max-height:calc(100vh - 90px);overflow:auto;background:var(--panel,#fff);border:1px solid var(--border,#e3e3e3);border-radius:12px;padding:16px 18px}
 .dp-kind{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--c)}
 .dp-sw{width:10px;height:10px;border-radius:50%;background:var(--c)}

@@ -78,18 +78,27 @@ export function commentaryPlan(m, daf, amud){
 }
 export const BOOK_NAME = { Rashi: "Rashi", Tosafot: "Tosafot", Rashbam: "Rashbam", Rabbeinu_Gershom: "Rabbeinu Gershom", Ran: "the Ran" };
 
+// Layout options for a page this many pixels wide: the 600px look, scaled (fonts, lines and gutters grow and shrink together).
+export const DAF_W_MIN = 460, DAF_W_MAX = 1000;
+export function dafOptions(width){
+  const w = Math.round(Math.max(DAF_W_MIN, Math.min(DAF_W_MAX, width))), f = w / 600, px = (v, d = 1) => (Math.round(v * f * 10 ** d) / 10 ** d) + "px";
+  return { contentWidth: w + "px", mainWidth: "48%", fontSize: { main: px(15), side: px(10.5) }, lineHeight: { main: px(19, 0), side: px(14, 0) }, padding: { vertical: px(10, 0), horizontal: px(14, 0) } };
+}
+
 /* ---------- the browser part ---------- */
 let inst = null, instRoot = null;
 export function unmountDaf(){ if (inst) { try { inst.destroy(); } catch {} } inst = null; instRoot = null; }
 // root: an empty <div>; main, inner, outer: HTML; amud: "a" | "b". Fonts are loaded first, since the layout is measured from them.
-export async function mountDaf(root, { main, inner, outer, amud, wide }){
-  unmountDaf();
+let mountSeq = 0; // only the latest of overlapping calls draws (a double-click on the resize bar asks twice at once)
+export async function mountDaf(root, { main, inner, outer, amud, wide, width }){
+  const my = ++mountSeq;
   const [{ default: dafRenderer }] = await Promise.all([
     import("./vendor/daf-renderer.js?v=1.1.4-gc1"),
     document.fonts ? Promise.all([document.fonts.load("15px 'Frank Ruhl Libre'", "אב"), document.fonts.load("11px 'Noto Rashi Hebrew'", "אב")]).catch(() => {}) : null
   ]);
-  if (!root.isConnected) return null;
-  const opts = wide
+  if (my !== mountSeq || !root.isConnected) return null;
+  unmountDaf(); root.innerHTML = "";
+  const opts = width ? dafOptions(width) : wide
     ? { contentWidth: "700px", mainWidth: "48%", fontSize: { main: "17px", side: "12px" }, lineHeight: { main: "22px", side: "16px" }, padding: { vertical: "12px", horizontal: "16px" } }
     : { contentWidth: "600px", mainWidth: "48%", fontSize: { main: "15px", side: "10.5px" }, lineHeight: { main: "19px", side: "14px" }, padding: { vertical: "10px", horizontal: "14px" } };
   opts.fontFamily = { main: "Frank Ruhl Libre", inner: "Noto Rashi Hebrew", outer: "Noto Rashi Hebrew" };
