@@ -2768,3 +2768,23 @@ body.no-colors .dafv-page .st.cur{background:color-mix(in srgb,var(--text) 10%,t
 body.no-colors .dafv-page .st:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}
 .dafv-note{font-size:12.5px;color:var(--faint);text-align:center;margin:4px 4px 0}
 .dafv-narrow{margin-top:14px}
+/* Daf view, side by side (Dec 3 2026): the step you are on beside the daf, from 1100px wide; the switch is hidden below that */
+@media (max-width:1099.98px){.dafv-sidebtn{display:none!important}}
+.dafv-sidebtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;margin-inline-end:6px;vertical-align:-3px}
+.dafv-sidebtn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.dafv-panel{display:none}
+body.daf-side.on-daf main#view,body.daf-side main#view{max-width:1240px}
+body.daf-side .dafv-split{display:grid;grid-template-columns:minmax(300px,1fr) auto;gap:20px;align-items:start;margin-top:18px}
+body.daf-side .dafv-split .dafv-wrap{margin:0;order:2}
+body.daf-side .dafv-panel{display:block;order:1;position:sticky;top:72px;max-height:calc(100vh - 90px);overflow:auto;background:var(--panel,#fff);border:1px solid var(--border,#e3e3e3);border-radius:12px;padding:16px 18px}
+.dp-kind{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--c)}
+.dp-sw{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.dp-n{margin-inline-start:auto;color:var(--muted);font-size:13px}
+.dp-title{font-size:20px;line-height:1.3;margin:8px 0 6px}
+.dp-sum{font-size:15px;color:var(--text);margin:0 0 10px}
+.dp-ph{padding:8px 0;border-top:1px solid var(--border,#e3e3e3)}
+.dp-he{font:400 20px/1.5 'Frank Ruhl Libre',serif;margin:0 0 2px;text-align:right}
+.dp-en{font-size:15px;color:var(--muted);margin:0}
+.dp-more{margin:10px 0 0;font-size:15px}
+.dp-more summary{cursor:pointer;font-weight:600}
+.dp-open{margin-top:12px}
