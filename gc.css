@@ -2744,3 +2744,27 @@ html body .step .explain :is(p,dd,dt,li,summary){font-family:var(--ui-font)}
 .dl .ofl-save{width:100%;justify-content:flex-start}
 .gc-library-search #libDownloads{margin-top:6px;cursor:pointer}
 .gc-library-search #libDownloads svg:first-child{color:var(--gc-teal)}
+
+/* ---------- Daf view (Dec 3 2026): #/<Masechet>/<daf><a|b>/daf, the amud in the Vilna page shape (daf.js, vendor/daf-renderer.js) ----------
+   Desktop and tablet only: below 760px wide or 600px tall (DAF_MIN_WIDTH / DAF_MIN_HEIGHT in daf.js) the "Daf" button is hidden and the route shows a note. */
+@media (max-width:759.98px),(max-height:599.98px){.daf-entry{display:none!important}}
+body.daf-mode{padding-bottom:24px}
+.dafv-head{padding:4px 0 0}
+.dafv-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0 4px}
+.dafv-back svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;margin-inline-end:4px;vertical-align:-3px}
+.dafv-step{flex:1;min-width:200px;font-size:14px;color:var(--muted)}
+.dafv-step b{color:var(--c);font-weight:700}
+.dafv-nav{display:inline-flex;gap:6px}
+.dafv-nav .btn{min-width:38px;justify-content:center;font-size:18px;line-height:1}
+.dafv-hint{font-size:13px;color:var(--faint);margin:6px 2px 0}
+.dafv-wrap{display:flex;justify-content:center;margin:18px 0 6px;padding:22px 16px 26px;background:#fffdf8;border:1px solid var(--border,#e3e3e3);border-radius:12px;overflow-x:auto}
+.dafv-page{position:relative;margin:0 auto;color:#1d1d1f;flex:none}
+.dafv-page .dh{font-weight:600}
+.dafv-page .st{cursor:pointer;border-radius:3px}
+.dafv-page .st:hover{background:color-mix(in srgb,var(--c) 10%,#fffdf8)}
+.dafv-page .st.cur{background:color-mix(in srgb,var(--c) 20%,#fffdf8);box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent);color:color-mix(in srgb,var(--c) 55%,#000)}
+.dafv-page .st:focus-visible{outline:2px solid var(--c);outline-offset:1px}
+body.no-colors .dafv-page .st.cur{background:color-mix(in srgb,var(--text) 10%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--text) 25%,transparent)}
+body.no-colors .dafv-page .st:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}
+.dafv-note{font-size:12.5px;color:var(--faint);text-align:center;margin:4px 4px 0}
+.dafv-narrow{margin-top:14px}
