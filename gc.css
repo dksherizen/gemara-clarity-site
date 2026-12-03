@@ -2768,6 +2768,20 @@ body.no-colors .dafv-page .st.cur{background:color-mix(in srgb,var(--text) 10%,t
 body.no-colors .dafv-page .st:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}
 .dafv-note{font-size:12.5px;color:var(--faint);text-align:center;margin:4px 4px 0}
 .dafv-narrow{margin-top:14px}
+/* Daf view, full screen (Dec 3 2026): only the daf, one slim bar, the AI notice and credits small underneath */
+.dafv-fsbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;margin-inline-end:6px;vertical-align:-3px}
+.dafv-gap{flex:1}
+.dafv-fnote{display:none}
+body.daf-focus .topbar,body.daf-focus .dafv-head>.runhead,body.daf-focus .dafv-head>.refline,body.daf-focus .dafv-hint,body.daf-focus .dafv-head>.note-ai,body.daf-focus .dafv-note,body.daf-focus .endnav,body.daf-focus .skip{display:none!important}
+body.daf-focus .dafv-fnote{display:block;text-align:center;font-size:12px;margin:8px 0 0}
+body.daf-focus #dafCredit .src{font-size:11.5px;text-align:center;margin:4px 0 0}
+body.daf-focus main#view,body.daf-focus.on-daf main#view,body.daf-focus.daf-side main#view{max-width:none;padding:0 20px 16px;margin:0}
+body.daf-focus .layout{display:block}
+body.daf-focus .dafv-head{position:sticky;top:0;z-index:20;background:var(--bg);padding:6px 0}
+body.daf-focus .dafv-bar{margin:0}
+body.daf-focus .dafv-split{margin-top:8px}
+body.daf-focus .dafv-wrap{margin:8px 0 0;padding:16px 12px 20px}
+body.daf-focus.daf-side .dafv-panel{top:64px;max-height:calc(100vh - 80px)}
 .am-headnav .am-dafbtn{min-height:36px;padding:6px 14px;margin-inline-end:6px;font-size:14px}
 /* Daf view, side by side (Dec 3 2026): the step you are on beside the daf, from 1100px wide; the switch is hidden below that */
 @media (max-width:1099.98px){.dafv-sidebtn{display:none!important}}
