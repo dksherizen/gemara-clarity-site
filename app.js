@@ -2,7 +2,7 @@
 // Text: Sefaria public API. Breakdowns: read-only from the original app's public cloud library.
 import { segmentMarker, segmentFlags, stepFlags, endState } from "./mishnah.js"; import * as acct from "./acct.js"; // v106-acct: optional sign-in (the corner profile button opens Account, Settings, Help); guests load no Firebase
 import { AMW } from "./ameilus/words.js?v=3.7.0";
-import { DAF_MIN_WIDTH, DAF_MIN_HEIGHT, dafWords, alignSteps, mainHtml as dafMainHtml, commentHtml, commentaryPlan, BOOK_NAME, mountDaf, unmountDaf, dafMounted } from "./daf.js?v=2"; // Daf view (Dec 3 2026): the amud in the Vilna page shape // Ameilus names itself from one table (the word for what the learner marks may change)
+import { DAF_MIN_WIDTH, DAF_MIN_HEIGHT, DAF_W_MIN, dafWords, alignSteps, mainHtml as dafMainHtml, commentHtml, commentaryPlan, BOOK_NAME, mountDaf, unmountDaf, dafMounted } from "./daf.js?v=3"; // Daf view (Dec 3 2026): the amud in the Vilna page shape // Ameilus names itself from one table (the word for what the learner marks may change)
 const MAS = [["Berakhot", "ברכות", 2, 126], ["Shabbat", "שבת", 2, 313], ["Eruvin", "עירובין", 2, 208], ["Pesachim", "פסחים", 2, 241], ["Yoma", "יומא", 2, 174], ["Sukkah", "סוכה", 2, 111], ["Beitzah", "ביצה", 2, 79], ["Rosh_Hashanah", "ראש השנה", 2, 68], ["Taanit", "תענית", 2, 60], ["Megillah", "מגילה", 2, 62], ["Moed_Katan", "מועד קטן", 2, 56], ["Chagigah", "חגיגה", 2, 52], ["Yevamot", "יבמות", 2, 243], ["Ketubot", "כתובות", 2, 223], ["Nedarim", "נדרים", 2, 181], ["Nazir", "נזיר", 2, 131], ["Sotah", "סוטה", 2, 97], ["Gittin", "גיטין", 2, 179], ["Kiddushin", "קידושין", 2, 163], ["Bava_Kamma", "בבא קמא", 2, 237], ["Bava_Metzia", "בבא מציעא", 2, 236], ["Bava_Batra", "בבא בתרא", 2, 351], ["Sanhedrin", "סנהדרין", 2, 225], ["Makkot", "מכות", 2, 47], ["Shevuot", "שבועות", 2, 97], ["Avodah_Zarah", "עבודה זרה", 2, 151], ["Horayot", "הוריות", 2, 26], ["Zevachim", "זבחים", 2, 239], ["Menachot", "מנחות", 2, 218], ["Chullin", "חולין", 2, 282], ["Bekhorot", "בכורות", 2, 120], ["Arakhin", "ערכין", 2, 66], ["Temurah", "תמורה", 2, 66], ["Keritot", "כריתות", 2, 55], ["Meilah", "מעילה", 2, 42], ["Tamid", "תמיד", 49, 65], ["Niddah", "נדה", 2, 144]]; // [key, hebrew, firstAmudIndex, lastAmudIndex]  index: 2 = 2a, 3 = 2b ...
 const SEDARIM = [
   ["Zeraim","זרעים",["Berakhot"]],
@@ -1522,7 +1522,7 @@ window.addEventListener("scroll", () => {
 const AM_VER = "3.7.0", AM_SKEY = "gc-am3-settings";
 let amMounted = null, amModP = null, amGlossP = null, pendingJump = null;
 const amPrefs = () => { try { return Object.assign({ bare: false }, JSON.parse(localStorage.getItem(AM_SKEY) || "{}")); } catch { return { bare: false }; } };
-function amModule(){ return amModP || (amModP = import(`./ameilus/ui.js?v=${AM_VER}-help`).catch(e => { amModP = null; throw e; })); }
+function amModule(){ return amModP || (amModP = import(`./ameilus/ui.js?v=${AM_VER}-help-daf`).catch(e => { amModP = null; throw e; })); }
 function amGloss(){
   return amGlossP || (amGlossP = fetch(`data/glossary.json?v=${AM_VER}`).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
     .then(g => (g && g.entries) || {}).catch(e => { console.warn("glossary unavailable", e); amGlossP = null; return {}; }));
@@ -1654,6 +1654,7 @@ async function renderAmeilus(m, i){
   try {
     amMounted = mod.mountAmeilus(view, {
       id, data: a, gloss, settings: { bare: !!amPrefs().bare, guess: !!amPrefs().guess }, label: label(m, i), heLabel: heLabel(m, i), modeBar: modeBarHtml(m, i, "ameilus"),
+      dafHref: hashFor(m, i, "/daf/plain"), // Dec 3 2026: the amud as a printed page, uncoloured (hidden on phones, like the Daf button in Sugya Flow)
       prevHref: p ? hashFor(p.m, p.i, "/ameilus") : null, nextHref: n ? hashFor(n.m, n.i, "/ameilus") : null,
       shiurHref: k => hashFor(m, i, k ? "/s" + k : ""),
       vocalize: t => vocApply(t, vocFor(a), vocGloss || gloss), // explanations of finished passages get the same borrowed vowels as Shiur (always on: they are answers already shown)
@@ -1749,7 +1750,7 @@ function route(keepScroll){
   let i = idxOf(+dm[1], dm[2] || "a"); i = Math.min(Math.max(i, info[2]), info[3]);
   // rv1: the Review feature is gone; an old #/<m>/<daf>/review link opens the same daf (the reader's last way of learning it, else Sugya Flow)
   if (extra === "review") { location.replace(hashFor(m, i, modePref() ? "" : "/shiur")); return; }
-  if (extra === "daf") return renderDafView(m, i);
+  if (extra === "daf") return renderDafView(m, i, parts[3] === "plain"); // …/daf/plain: from Ameilus, no step colours or links
   if (extra === "ameilus") { if (keepScroll && amMounted && current && current.am && current.id === refId(m, i)) return; return renderAmeilus(m, i); }
   const sj = /^s(\d+)$/.exec(extra || ""); if (sj && !keepScroll) pendingJump = { id: refId(m, i), n: +sj[1] };
   else if (!keepScroll && !(current && current.id === refId(m, i) && !current.am)) { const n = flowPos(refId(m, i)); pendingJump = n > 1 ? { id: refId(m, i), n, resume: true } : null; }
@@ -2027,6 +2028,14 @@ function dafStepLine(a, n){
 const DAF_SIDE_KEY = "gc-daf-side", DAF_SIDE_MQ = "(min-width: 1100px)";
 const dafSidePref = () => { try { return localStorage.getItem(DAF_SIDE_KEY) === "1"; } catch { return false; } };
 const dafSideOn = () => { try { return dafSidePref() && matchMedia(DAF_SIDE_MQ).matches; } catch { return false; } };
+// The panel's width is dragged with the bar between the two (or its arrow keys; a double-click resets it), remembered on this device;
+// the daf then fills the rest of the row, laid out again at that width once the drag ends.
+const DAF_PW_KEY = "gc-daf-panel-w", DAF_PW_DEF = 380, DAF_PW_MIN = 260;
+const dafPwMax = () => Math.max(DAF_PW_MIN, Math.min(720, (($("#view") || {}).clientWidth || innerWidth) - DAF_W_MIN - 60));
+const dafPw = v => Math.round(Math.max(DAF_PW_MIN, Math.min(dafPwMax(), v)));
+const dafPwGet = () => { let v = DAF_PW_DEF; try { v = +localStorage.getItem(DAF_PW_KEY) || DAF_PW_DEF; } catch {} return dafPw(v); };
+function dafPwApply(w){ const s = $(".dafv-split"), h = $("#dafResize"); if (s) s.style.setProperty("--dp-w", w + "px"); if (h) { h.setAttribute("aria-valuenow", w); h.setAttribute("aria-valuemax", dafPwMax()); } }
+function dafSideWidth(){ const w = $("#dafWrap"); return w ? w.clientWidth - 34 : 600; }
 function dafPanelHtml(c, n){
   const a = c.analysis, s = a && a.steps[n - 1]; if (!s) return "";
   const t = TYPES[s.hebrewStepName] || TYPES["מימרא"];
@@ -2048,20 +2057,34 @@ function dafLight(n){
   const panel = $("#dafPanel"); if (panel && dafSideOn()) { panel.innerHTML = dafPanelHtml(c, n); panel.scrollTop = 0; }
   if (lit[0] && !dafLight.quiet) { const r = lit[0].getBoundingClientRect(); if (r.top < 80 || r.bottom > innerHeight - 20) scrollTo({ top: Math.max(0, r.top + scrollY - innerHeight / 3), behavior: "smooth" }); }
 }
-async function renderDafView(m, i){
+// plain (Dec 3 2026, from Ameilus): the same page with no step colours, no step links and no step panel, so it gives away nothing the
+// learner is working out there (where each passage ends and what kind it is); its way back is to Ameilus. Address …/daf/plain.
+async function renderDafView(m, i, plain){
   const id = refId(m, i), same = current && current.id === id;
-  current = { m, i, id, analysis: same ? current.analysis : null, source: same ? current.source : null, text: same ? current.text : null, tab: "steps", dafView: true };
+  current = { m, i, id, analysis: same ? current.analysis : null, source: same ? current.source : null, text: same ? current.text : null, tab: "steps", dafView: true, dafPlain: !!plain };
   const c = current;
   document.title = `${label(m, i)} · Daf · Gemara Clarity`;
-  pushHistory(id); setChrome(false); document.body.classList.add("daf-mode"); document.body.classList.toggle("daf-side", dafSideOn()); scrollTo(0, 0);
+  pushHistory(id); setChrome(false); document.body.classList.add("daf-mode"); document.body.classList.toggle("daf-side", !plain && dafSideOn()); scrollTo(0, 0);
   const p = neighbor(m, i, -1), n = neighbor(m, i, 1);
   const head = `<section class="card dafhead chooser dafv-head">
       <div class="runhead"><span class="rh-m he" lang="he">${masInfo(m)[1]}</span><div id="perekSlot">${perekLineHtml(m, i)}</div><span class="rh-d he" lang="he">${heShort(i)}</span></div>
       <div class="refline"><span class="he" lang="he">${heLabel(m, i)}</span><h1>${esc(label(m, i))}</h1></div>`;
   if (!dafFits()) {
-    $("#view").innerHTML = `${head}</section><div class="notice dafv-narrow"><b>The Daf page needs a wider screen</b><p>It lays the amud out like a printed page of Gemara, with Rashi and Tosafot around it, and that doesn’t fit on a phone. Open it on a computer or tablet, or learn this amud step by step here.</p><a class="btn" href="${hashFor(m, i, "/steps")}">Open in Sugya Flow</a></div>`;
+    $("#view").innerHTML = `${head}</section><div class="notice dafv-narrow"><b>The Daf page needs a wider screen</b><p>It lays the amud out like a printed page of Gemara, with Rashi and Tosafot around it, and that doesn’t fit on a phone. Open it on a computer or tablet, or learn this amud step by step here.</p><a class="btn" href="${hashFor(m, i, plain ? "/ameilus" : "/steps")}">${plain ? "Back to Ameilus" : "Open in Sugya Flow"}</a></div>`;
     return;
   }
+  const back = (to, k) => hashFor(to.m, to.i, plain ? "/daf/plain" : k);
+  if (plain) {
+    $("#view").innerHTML = `${head}
+      <div class="dafv-bar"><a class="btn dafv-back" href="${hashFor(m, i, "/ameilus")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back to Ameilus</a></div>
+      <p class="dafv-hint">The amud as a printed page, with Rashi and Tosafot. Nothing is coloured or marked here, so it gives nothing away: go back to Ameilus to mark the passages.</p>
+      <p class="note-ai">Gemara Clarity’s step breakdowns are AI-generated, not reviewed by a rav, not for practical halacha: check them against the text and your teacher. <a href="${reportHref(m, i)}">Report a mistake</a></p>
+    </section>
+    <div class="dafv-split"><div class="dafv-wrap" id="dafWrap"><div class="loading"><div class="spinner"></div>Loading the daf…</div></div></div>
+    <p class="dafv-note">The page is laid out like the Vilna Shas, but its lines, and where Rashi and Tosafot begin and end, won’t match the printed daf.</p>
+    <div id="dafCredit"></div>
+    <div class="endnav">${p ? `<a class="de-p" href="${back(p)}">← ${label(p.m, p.i)}</a>` : ""}${n ? `<a class="de-n" href="${back(n)}">${label(n.m, n.i)} →</a>` : ""}</div>`;
+  } else
   $("#view").innerHTML = `${head}
       <div class="dafv-bar">
         <a class="btn dafv-back" id="dafBack" href="${hashFor(m, i, "/steps")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Sugya Flow</a>
@@ -2072,43 +2095,71 @@ async function renderDafView(m, i){
       <p class="dafv-hint">${dafSideOn() ? "Tap any words of the Gemara to see that step beside the daf." : "Tap any words of the Gemara to open that step in Sugya Flow."} The step you are on is lit in its colour.</p>
       <p class="note-ai">The steps and their colours are AI-generated, not reviewed by a rav, not for practical halacha: check them against the text and your teacher. <a href="${reportHref(m, i)}">Report a mistake</a></p>
     </section>
-    <div class="dafv-split"><div class="dafv-wrap" id="dafWrap"><div class="loading"><div class="spinner"></div>Loading the daf…</div></div><aside class="dafv-panel" id="dafPanel" aria-label="The step you are on" aria-live="polite"></aside></div>
+    <div class="dafv-split"><div class="dafv-wrap" id="dafWrap"><div class="loading"><div class="spinner"></div>Loading the daf…</div></div><div class="dafv-resize" id="dafResize" role="separator" aria-orientation="vertical" aria-label="Resize the step panel and the daf" aria-valuemin="${DAF_PW_MIN}" tabindex="0" title="Drag to resize · double-click to reset"></div><aside class="dafv-panel" id="dafPanel" aria-label="The step you are on" aria-live="polite"></aside></div>
     <p class="dafv-note">The page is laid out like the Vilna Shas, but its lines, and where Rashi and Tosafot begin and end, won’t match the printed daf.</p>
     <div id="dafCredit"></div>
     <div class="endnav">${p ? `<a class="de-p" href="${hashFor(p.m, p.i, "/daf")}">← ${label(p.m, p.i)}</a>` : ""}${n ? `<a class="de-n" href="${hashFor(n.m, n.i, "/daf")}">${label(n.m, n.i)} →</a>` : ""}</div>`;
-  $("#dafSide").onclick = () => { try { localStorage.setItem(DAF_SIDE_KEY, dafSidePref() ? "0" : "1"); } catch {} renderDafView(m, i); };
+  if (!plain) {
+    if (dafSideOn()) dafPwApply(dafPwGet());
+    $("#dafSide").onclick = () => { try { localStorage.setItem(DAF_SIDE_KEY, dafSidePref() ? "0" : "1"); } catch {} renderDafView(m, i); };
+  }
   let t, cm;
   try {
     [c.analysis, t, cm] = await Promise.all([
-      c.analysis ? c.analysis : (hasBreakdown(id) || !cloudLoaded || !cloudIds.size) ? loadCloudAnalysis(id).catch(() => null) : null,
+      plain ? null : c.analysis ? c.analysis : (hasBreakdown(id) || !cloudLoaded || !cloudIds.size) ? loadCloudAnalysis(id).catch(() => null) : null,
       c.text ? c.text : loadText(m, i), loadComm(m, i)]);
   } catch {
     if (current !== c) return;
     $("#dafWrap").innerHTML = `<div class="notice"><b>Couldn’t load the daf.</b><p>${navigator.onLine ? "Sefaria didn’t answer. Try again in a moment." : "You’re offline, and this amud isn’t saved on this device yet."}</p><button class="btn" id="dafRetry" type="button">Try again</button></div>`;
-    $("#dafRetry").onclick = () => renderDafView(m, i); return;
+    $("#dafRetry").onclick = () => renderDafView(m, i, plain); return;
   }
   if (current !== c) return;
   c.text = t;
   const steps = (c.analysis && c.analysis.steps) || [], words = dafWords(t.he);
   if (!words.length) { $("#dafWrap").innerHTML = `<p class="notice">Sefaria has no text for this amud.</p>`; return; }
-  const owner = steps.length ? alignSteps(words, steps) : words.map(() => -1);
+  const owner = steps.length && !plain ? alignSteps(words, steps) : words.map(() => -1);
   const main = dafMainHtml(words, owner, steps, k => TYPES[k] || TYPES["מימרא"]);
   const col = list => list.map(b => commentHtml(b.text)).join(" ");
   $("#dafCredit").innerHTML = dafCredit(t, cm);
   const wrap = $("#dafWrap"); wrap.innerHTML = `<div class="dafv-page" id="dafPage" lang="he" dir="rtl"></div>`;
-  try { await mountDaf($("#dafPage"), { main, inner: col(cm.inner), outer: col(cm.outer), amud: dafOf(i).amud, wide: innerWidth >= 1180 && !dafSideOn() }); }
+  const layout = () => mountDaf($("#dafPage"), { main, inner: col(cm.inner), outer: col(cm.outer), amud: dafOf(i).amud, wide: innerWidth >= 1180, width: !plain && dafSideOn() ? dafSideWidth() : 0 });
+  try { await layout(); }
   catch (e) { console.warn("daf view", e); if (current === c) wrap.innerHTML = `<div class="notice"><b>The page couldn’t be drawn.</b><p>Your browser may be too old for it. The amud is still here in Sugya Flow.</p></div>`; return; }
-  if (current !== c) return;
+  if (current !== c || plain) return;
   $$("#dafPage .st").forEach(el => { el.tabIndex = 0; el.setAttribute("role", "link"); });
   const page = $("#dafPage"), open = el => { const k = +el.dataset.n; if (dafSideOn() && c.analysis) { dafLight.quiet = true; dafLight(k); dafLight.quiet = false; return; } flowPosSave(c.id, k); location.hash = hashFor(m, i, "/s" + k); };
   page.onclick = e => { const el = e.target.closest(".st"); if (!el) return; const sel = window.getSelection && window.getSelection(); if (sel && !sel.isCollapsed) return; open(el); };
   page.onkeydown = e => { const el = e.target.closest && e.target.closest(".st"); if (el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); open(el); } };
+  c.dafRelayout = async () => { // after a drag of the bar, or the window changing size, in Side by side
+    if (current !== c || !dafSideOn() || !$("#dafPage")) return;
+    const y = scrollY; try { await layout(); } catch { return; } if (current !== c) return;
+    $$("#dafPage .st").forEach(el => { el.tabIndex = 0; el.setAttribute("role", "link"); });
+    if (c.dafN) { dafLight.quiet = true; dafLight(c.dafN); dafLight.quiet = false; } scrollTo(0, y);
+  };
+  dafResizeWire(c);
   if (steps.length) {
     $("#dafPrevStep").onclick = () => dafLight((c.dafN || 1) - 1); $("#dafNextStep").onclick = () => dafLight((c.dafN || 1) + 1);
     dafLight.quiet = true; dafLight(Math.min(flowPos(id), steps.length)); dafLight.quiet = false;
   } else { $(".dafv-nav").hidden = true; $("#dafSide").hidden = true; document.body.classList.remove("daf-side"); $(".dafv-hint").hidden = true; $("#dafStep").textContent = "No step-by-step breakdown for this amud yet."; }
 }
-try { [DAF_MQ, DAF_SIDE_MQ].forEach(q => matchMedia(q).addEventListener("change", () => { if (current && current.dafView) renderDafView(current.m, current.i); })); } catch {}
+function dafResizeWire(c){
+  const h = $("#dafResize"); if (!h) return;
+  let drag = null;
+  const set = (w, save) => { w = dafPw(w); dafPwApply(w); if (save) { try { localStorage.setItem(DAF_PW_KEY, String(w)); } catch {} } return w; };
+  const done = () => { if (c.dafRelayout) c.dafRelayout(); };
+  h.addEventListener("pointerdown", e => { if (e.button !== 0) return; e.preventDefault(); h.setPointerCapture(e.pointerId); drag = { left: $(".dafv-split").getBoundingClientRect().left }; document.body.classList.add("daf-resizing"); });
+  h.addEventListener("pointermove", e => { if (drag) set(e.clientX - drag.left, false); });
+  const end = () => { if (!drag) return; drag = null; document.body.classList.remove("daf-resizing"); set(parseFloat($(".dafv-split").style.getPropertyValue("--dp-w")) || DAF_PW_DEF, true); done(); };
+  h.addEventListener("pointerup", end); h.addEventListener("pointercancel", end); h.addEventListener("lostpointercapture", end);
+  h.addEventListener("dblclick", () => { set(DAF_PW_DEF, true); done(); });
+  h.addEventListener("keydown", e => {
+    const cur = dafPwGet(), step = e.shiftKey ? 64 : 24;
+    const to = e.key === "ArrowRight" ? cur + step : e.key === "ArrowLeft" ? cur - step : e.key === "Home" ? DAF_PW_MIN : e.key === "End" ? dafPwMax() : null;
+    if (to == null) return; e.preventDefault(); e.stopPropagation(); set(to, true); clearTimeout(h.t); h.t = setTimeout(done, 250);
+  });
+}
+addEventListener("resize", () => { const c = current; if (!c || !c.dafView || !dafSideOn() || !c.dafRelayout) return; dafPwApply(dafPwGet()); clearTimeout(c.dafRT); c.dafRT = setTimeout(() => c.dafRelayout(), 250); });
+try { [DAF_MQ, DAF_SIDE_MQ].forEach(q => matchMedia(q).addEventListener("change", () => { if (current && current.dafView) renderDafView(current.m, current.i, current.dafPlain); })); } catch {}
 
 let pasukPrev = null;
 function closePasuk(){ const w = $("#pasukPop"); if (!w) return; w.remove(); document.removeEventListener("keydown", pasukKey, true); try { pasukPrev && pasukPrev.isConnected && pasukPrev.focus({ preventScroll: true }); } catch {} pasukPrev = null; }
@@ -2383,13 +2434,14 @@ registerHelp({ id:"reading", group:"On the daf", order:2, icon:"lines", where:["
     "At the bottom of the screen, **Next** takes you on to the following step and says what kind of step it is; the round arrow beside it goes back one. Tap “1 of 14” between them to list all the steps, so you can see how the sugya fits together and jump to any step.",
     "Want to test yourself? In Menu › Settings, turn off the **English translation** or the **Vowels (nikud)**. You can also turn **Phrase notes** off, turn **Logic details** on, or **Open every explanation** so you never need to tap Explain."],
   labels:["Explain", "More detail", "Show overview", "Rashi", "Tosfos", "Next", "Report a mistake"], action: helpGo.settings });
-registerHelp({ id:"daf", group:"On the daf", order:3, icon:"lines", where:["flow"], added:"2026-12-03",
+registerHelp({ id:"daf", group:"On the daf", order:3, icon:"lines", where:["flow","ameilus"], added:"2026-12-03",
   title:"The Daf page", sub:"The amud as a printed page, with Rashi and Tosafot.",
   body:["On a computer or tablet, **Daf** at the top of the amud lays it out like a page of the Vilna Shas: the Gemara in the middle, Rashi on the inner side and Tosafot on the outer side. In a few places the printed page has another commentary instead of Rashi (Rashbam in Bava Batra and at the end of Pesachim, Rabbeinu Gershom in Tamid), and the Daf page follows it. In Nedarim the Ran comes after Tosafot on the outer side.",
     "The step you are on is lit in its colour. The arrows beside it light the step before or after. Tap any words of the Gemara to open that step in Sugya Flow, or tap **Sugya Flow** to go back.",
-    "On a wide screen, **Side by side** puts the step you are on next to the daf: its kind, title, summary, and the Aramaic with English. Then a tap on the daf shows that step beside it, and **Open in Sugya Flow** takes you there. Your choice is remembered on this device.",
+    "On a wide screen, **Side by side** puts the step you are on next to the daf: its kind, title, summary, and the Aramaic with English. Then a tap on the daf shows that step beside it, and **Open in Sugya Flow** takes you there. Drag the bar between them to make the step wider or the daf bigger (double-click it to reset). Your choices are remembered on this device.",
+    "In Ameilus, **Daf** at the top shows the same page with nothing coloured or marked, so it gives nothing away; **Back to Ameilus** returns you to your marking.",
     "The lines, and where Rashi and Tosafot begin and end, won’t match the printed daf exactly. The Daf page isn’t shown on phones: the screen is too narrow for it."],
-  labels:["Daf", "Sugya Flow", "Side by side", "Open in Sugya Flow"] });
+  labels:["Daf", "Sugya Flow", "Side by side", "Open in Sugya Flow", "Back to Ameilus"] });
 registerHelp({ id:"saved", group:"Your things", order:1, icon:"bookmark", where:["home","flow"],
   title:"Bookmarks, history and My words", sub:"Find your way back.",
   body:["Tap **Bookmark** at the bottom of any daf to keep it.",

@@ -241,6 +241,10 @@ test("Daf view: words, word-to-step alignment, commentaries and which commentary
   assert.deepEqual(P("Tamid", 26, "a"), { inner: ["Rabbeinu_Gershom"], outer: [] });
   assert.deepEqual(P("Nedarim", 2, "a"), { inner: ["Rashi"], outer: ["Tosafot", "Ran"] });
   for (const m of ["Bava_Kamma", "Sanhedrin", "Shabbat"]) assert.ok(![...P(m, 10, "a").inner, ...P(m, 10, "a").outer].includes("Ran"), "Sefaria's Ran_on_<X> is on the Rif's pages, not the Gemara's");
+  // resizing: the 600px look scales with the width, inside its limits
+  assert.deepEqual(d.dafOptions(600).fontSize, { main: "15px", side: "10.5px" });
+  assert.equal(d.dafOptions(900).contentWidth, "900px"); assert.equal(d.dafOptions(900).fontSize.main, "22.5px");
+  assert.equal(d.dafOptions(100).contentWidth, d.DAF_W_MIN + "px"); assert.equal(d.dafOptions(5000).contentWidth, d.DAF_W_MAX + "px");
   assert.equal(d.DAF_MIN_WIDTH, 760); assert.equal(d.DAF_MIN_HEIGHT, 600);
   // wiring: the route, the phone rule, the offline worker and the vendored library's patches
   const app = read("app.js"), css = read("gc.css"), sw = read("sw.js"), lib = read("vendor/daf-renderer.js");
