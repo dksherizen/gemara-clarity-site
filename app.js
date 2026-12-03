@@ -2,7 +2,7 @@
 // Text: Sefaria public API. Breakdowns: read-only from the original app's public cloud library.
 import { segmentMarker, segmentFlags, stepFlags, endState } from "./mishnah.js"; import * as acct from "./acct.js"; // v106-acct: optional sign-in (the corner profile button opens Account, Settings, Help); guests load no Firebase
 import { AMW } from "./ameilus/words.js?v=3.7.0";
-import { DAF_MIN_WIDTH, dafWords, alignSteps, mainHtml as dafMainHtml, commentHtml, commentaryPlan, BOOK_NAME, mountDaf, unmountDaf, dafMounted } from "./daf.js?v=1"; // Daf view (Dec 3 2026): the amud in the Vilna page shape // Ameilus names itself from one table (the word for what the learner marks may change)
+import { DAF_MIN_WIDTH, DAF_MIN_HEIGHT, dafWords, alignSteps, mainHtml as dafMainHtml, commentHtml, commentaryPlan, BOOK_NAME, mountDaf, unmountDaf, dafMounted } from "./daf.js?v=2"; // Daf view (Dec 3 2026): the amud in the Vilna page shape // Ameilus names itself from one table (the word for what the learner marks may change)
 const MAS = [["Berakhot", "ברכות", 2, 126], ["Shabbat", "שבת", 2, 313], ["Eruvin", "עירובין", 2, 208], ["Pesachim", "פסחים", 2, 241], ["Yoma", "יומא", 2, 174], ["Sukkah", "סוכה", 2, 111], ["Beitzah", "ביצה", 2, 79], ["Rosh_Hashanah", "ראש השנה", 2, 68], ["Taanit", "תענית", 2, 60], ["Megillah", "מגילה", 2, 62], ["Moed_Katan", "מועד קטן", 2, 56], ["Chagigah", "חגיגה", 2, 52], ["Yevamot", "יבמות", 2, 243], ["Ketubot", "כתובות", 2, 223], ["Nedarim", "נדרים", 2, 181], ["Nazir", "נזיר", 2, 131], ["Sotah", "סוטה", 2, 97], ["Gittin", "גיטין", 2, 179], ["Kiddushin", "קידושין", 2, 163], ["Bava_Kamma", "בבא קמא", 2, 237], ["Bava_Metzia", "בבא מציעא", 2, 236], ["Bava_Batra", "בבא בתרא", 2, 351], ["Sanhedrin", "סנהדרין", 2, 225], ["Makkot", "מכות", 2, 47], ["Shevuot", "שבועות", 2, 97], ["Avodah_Zarah", "עבודה זרה", 2, 151], ["Horayot", "הוריות", 2, 26], ["Zevachim", "זבחים", 2, 239], ["Menachot", "מנחות", 2, 218], ["Chullin", "חולין", 2, 282], ["Bekhorot", "בכורות", 2, 120], ["Arakhin", "ערכין", 2, 66], ["Temurah", "תמורה", 2, 66], ["Keritot", "כריתות", 2, 55], ["Meilah", "מעילה", 2, 42], ["Tamid", "תמיד", 49, 65], ["Niddah", "נדה", 2, 144]]; // [key, hebrew, firstAmudIndex, lastAmudIndex]  index: 2 = 2a, 3 = 2b ...
 const SEDARIM = [
   ["Zeraim","זרעים",["Berakhot"]],
@@ -1999,9 +1999,9 @@ function rtToggle(btn){
    loads, the inner commentary (Rashi, or what the printed page has in its place: commentaryPlan in daf.js) and Tosafot, both in
    Hebrew from Sefaria (Vilna edition), saved like the main text and by the offline saves. The step being learned (the reader's
    place in Sugya Flow) is lit in its kind colour; a tap on any word opens its step in Sugya Flow. Desktop and tablet only: below
-   DAF_MIN_WIDTH (760px) there is no way in, and the address shows a short note. */
-const DAF_MQ = `(min-width: ${DAF_MIN_WIDTH}px)`;
-const dafFits = () => { try { return matchMedia(DAF_MQ).matches; } catch { return innerWidth >= DAF_MIN_WIDTH; } };
+   DAF_MIN_WIDTH (760px) wide or DAF_MIN_HEIGHT (600px) tall there is no way in, and the address shows a short note. */
+const DAF_MQ = `(min-width: ${DAF_MIN_WIDTH}px) and (min-height: ${DAF_MIN_HEIGHT}px)`; // a phone, upright or sideways, fails one of the two
+const dafFits = () => { try { return matchMedia(DAF_MQ).matches; } catch { return innerWidth >= DAF_MIN_WIDTH && innerHeight >= DAF_MIN_HEIGHT; } };
 const commUrl = (book, m, i) => { const { daf, amud } = dafOf(i); return `${SEFARIA}/api/v3/texts/${book}_on_${m}.${daf}${amud}?version=hebrew&return_format=text_only`; }; // the same address the Rashi and Tosfos buttons use (rtBook), so one saved copy serves both
 async function loadComm(m, i){ // never throws: a commentary Sefaria doesn't have (or can't send now) is simply left out
   const { daf, amud } = dafOf(i), plan = commentaryPlan(m, daf, amud);
@@ -2366,7 +2366,7 @@ registerHelp({ id:"reading", group:"On the daf", order:2, icon:"lines", where:["
   labels:["Explain", "More detail", "Show overview", "Rashi", "Tosfos", "Next", "Report a mistake"], action: helpGo.settings });
 registerHelp({ id:"daf", group:"On the daf", order:3, icon:"lines", where:["flow"], added:"2026-12-03",
   title:"The Daf page", sub:"The amud as a printed page, with Rashi and Tosafot.",
-  body:["On a computer or tablet, **Daf** at the top of the amud lays it out like a page of the Vilna Shas: the Gemara in the middle, Rashi on the inner side and Tosafot on the outer side. In a few places the printed page has another commentary instead of Rashi (Rashbam in Bava Batra and at the end of Pesachim, Rabbeinu Gershom in Tamid), and the Daf page follows it.",
+  body:["On a computer or tablet, **Daf** at the top of the amud lays it out like a page of the Vilna Shas: the Gemara in the middle, Rashi on the inner side and Tosafot on the outer side. In a few places the printed page has another commentary instead of Rashi (Rashbam in Bava Batra and at the end of Pesachim, Rabbeinu Gershom in Tamid), and the Daf page follows it. In Nedarim the Ran comes after Tosafot on the outer side.",
     "The step you are on is lit in its colour. The arrows beside it light the step before or after. Tap any words of the Gemara to open that step in Sugya Flow, or tap **Sugya Flow** to go back.",
     "The lines, and where Rashi and Tosafot begin and end, won’t match the printed daf exactly. The Daf page isn’t shown on phones: the screen is too narrow for it."],
   labels:["Daf", "Sugya Flow"] });

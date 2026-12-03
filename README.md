@@ -157,7 +157,7 @@ A no-build, framework-free static web app (plain HTML, CSS and ES modules) plus 
 | `…/steps` (old alias `…/shiur`) | Sugya Flow |
 | `…/s<n>` | Sugya Flow, jumped to step n |
 | `…/ameilus` | Ameilus |
-| `…/daf` | Daf view: Gemara with the inner commentary and Tosafot in the Vilna page shape; the reader's current step lit in its kind colour; a tap on a word opens `…/s<n>`. Reached from the **Daf** button in the Sugya Flow head. Screens narrower than 760px (`DAF_MIN_WIDTH`) get no button and the route shows a note, so it never appears in the Android app. |
+| `…/daf` | Daf view: Gemara with the inner commentary and Tosafot in the Vilna page shape; the reader's current step lit in its kind colour; a tap on a word opens `…/s<n>`. Reached from the **Daf** button in the Sugya Flow head. Screens narrower than 760px or shorter than 600px (`DAF_MIN_WIDTH`, `DAF_MIN_HEIGHT`: a phone upright or sideways) get no button and the route shows a note, so it never appears in the Android app. |
 | `#/classics`, `#/classics/<id>` | Classics list / one Classic |
 | `#/words`, `#/words/cards` | My words / flashcards |
 
@@ -168,7 +168,7 @@ Odd spellings and case are normalized in place (`routeCanon()`); anything that i
 1. `app.js` fetches `data/b/index.json` (cached 10 minutes) to learn the list of amudim and the **data version**.
 2. It fetches `data/b/<Masechet>_<daf>_<a|b>.json?v=<version>` (`loadCloudAnalysis`). Because the version is in the URL, a correction reaches phones as soon as the version changes. If our file can't load, the page says so and offers a retry. (Since Nov 5 2026 there is **no fallback** to the old app's Firestore library; `FS_BASE` in `app.js` is a leftover constant.)
 3. In parallel it fetches the Sefaria text for the amud (`/api/texts/<Masechet>.<daf><a|b>?context=0&commentary=0&pad=0`, cached 60 days), used for the Mishnah badge, Ameilus's raw text and the credit line.
-4. The Daf view also fetches the commentaries `commentaryPlan()` picks, Hebrew only, from `/api/v3/texts/<Book>_on_<Masechet>.<daf><a|b>?version=hebrew&return_format=text_only` (cached 60 days; the same address the Rashi/Tosfos buttons use, so one saved copy serves both). Default Rashi inside, Tosafot outside; Bava Batra: Rashi to 28b, Rashi + Rashbam on 29a, Rashbam from 29b; Pesachim 99b–121b: Rashbam; Tamid: Rabbeinu Gershom, no Tosafot. Sefaria's `Ran_on_<X>` is on the Rif's pages and is never used.
+4. The Daf view also fetches the commentaries `commentaryPlan()` picks, Hebrew only, from `/api/v3/texts/<Book>_on_<Masechet>.<daf><a|b>?version=hebrew&return_format=text_only` (cached 60 days; the same address the Rashi/Tosfos buttons use, so one saved copy serves both). Default Rashi inside, Tosafot outside; Bava Batra: Rashi to 28b, Rashi + Rashbam on 29a, Rashbam from 29b; Pesachim 99b–121b: Rashbam; Tamid: Rabbeinu Gershom, no Tosafot; Nedarim: Tosafot then the Ran on the outer side (Sefaria's `Ran_on_Nedarim` is on the Gemara's pages). Elsewhere Sefaria's `Ran_on_<X>` is on the Rif's pages and is never used.
 5. It renders Sugya Flow (or mounts Ameilus) from the breakdown's `steps`. Classics point into the same steps (`data/classics.json`). Words saved from either mode go to My words.
 
 `cachedJSON()` keeps responses in the Cache Storage bucket `gc2-data-v1` with a TTL, and serves the saved copy when offline.

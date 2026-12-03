@@ -2746,8 +2746,8 @@ html body .step .explain :is(p,dd,dt,li,summary){font-family:var(--ui-font)}
 .gc-library-search #libDownloads svg:first-child{color:var(--gc-teal)}
 
 /* ---------- Daf view (Dec 3 2026): #/<Masechet>/<daf><a|b>/daf, the amud in the Vilna page shape (daf.js, vendor/daf-renderer.js) ----------
-   Desktop and tablet only: below 760px (DAF_MIN_WIDTH in daf.js) the "Daf" button is hidden and the route shows a note. */
-@media (max-width:759.98px){.daf-entry{display:none!important}}
+   Desktop and tablet only: below 760px wide or 600px tall (DAF_MIN_WIDTH / DAF_MIN_HEIGHT in daf.js) the "Daf" button is hidden and the route shows a note. */
+@media (max-width:759.98px),(max-height:599.98px){.daf-entry{display:none!important}}
 body.daf-mode{padding-bottom:24px}
 .dafv-head{padding:4px 0 0}
 .dafv-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0 4px}

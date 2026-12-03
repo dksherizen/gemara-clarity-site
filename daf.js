@@ -6,6 +6,7 @@
 // the drawing part runs only in the browser.
 
 export const DAF_MIN_WIDTH = 760; // narrower than this (phones): no entry points, and the route shows a short note instead
+export const DAF_MIN_HEIGHT = 600; // and shorter than this (a phone turned sideways is wide but only ~400px tall): the same
 
 const NIK = /[֑-ׇ]/g; // nikud and te'amim
 const strip = s => String(s || "").replace(NIK, "");
@@ -71,10 +72,11 @@ export function commentaryPlan(m, daf, amud){
     return { inner: ["Rashbam"], outer: ["Tosafot"] };
   }
   if (m === "Pesachim" && x >= at(99, "b")) return { inner: ["Rashbam"], outer: ["Tosafot"] }; // Arvei Pesachim: Rashbam in the printed Vilna edition
+  if (m === "Nedarim") return { inner: ["Rashi"], outer: ["Tosafot", "Ran"] }; // the Ran (Sefaria's Ran_on_Nedarim is on the Gemara's pages) is the main commentary learned on Nedarim; it goes after Tosafot, and alone where Sefaria has no Tosafot (70a-71b, 72b-77b)
   if (m === "Tamid") return { inner: ["Rabbeinu_Gershom"], outer: [] }; // Sefaria has no Rashi or Tosafot on Tamid
   return { inner: ["Rashi"], outer: ["Tosafot"] };
 }
-export const BOOK_NAME = { Rashi: "Rashi", Tosafot: "Tosafot", Rashbam: "Rashbam", Rabbeinu_Gershom: "Rabbeinu Gershom" };
+export const BOOK_NAME = { Rashi: "Rashi", Tosafot: "Tosafot", Rashbam: "Rashbam", Rabbeinu_Gershom: "Rabbeinu Gershom", Ran: "the Ran" };
 
 /* ---------- the browser part ---------- */
 let inst = null, instRoot = null;

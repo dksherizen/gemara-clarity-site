@@ -239,13 +239,13 @@ test("Daf view: words, word-to-step alignment, commentaries and which commentary
   assert.deepEqual(P("Pesachim", 99, "b"), { inner: ["Rashbam"], outer: ["Tosafot"] });
   assert.deepEqual(P("Pesachim", 121, "b"), { inner: ["Rashbam"], outer: ["Tosafot"] });
   assert.deepEqual(P("Tamid", 26, "a"), { inner: ["Rabbeinu_Gershom"], outer: [] });
-  assert.deepEqual(P("Nedarim", 2, "a"), { inner: ["Rashi"], outer: ["Tosafot"] });
-  for (const m of ["Nedarim", "Bava_Kamma", "Sanhedrin"]) assert.ok(![...P(m, 10, "a").inner, ...P(m, 10, "a").outer].includes("Ran"), "Sefaria's Ran_on_<X> is on the Rif's pages, not the Gemara's");
-  assert.equal(d.DAF_MIN_WIDTH, 760);
+  assert.deepEqual(P("Nedarim", 2, "a"), { inner: ["Rashi"], outer: ["Tosafot", "Ran"] });
+  for (const m of ["Bava_Kamma", "Sanhedrin", "Shabbat"]) assert.ok(![...P(m, 10, "a").inner, ...P(m, 10, "a").outer].includes("Ran"), "Sefaria's Ran_on_<X> is on the Rif's pages, not the Gemara's");
+  assert.equal(d.DAF_MIN_WIDTH, 760); assert.equal(d.DAF_MIN_HEIGHT, 600);
   // wiring: the route, the phone rule, the offline worker and the vendored library's patches
   const app = read("app.js"), css = read("gc.css"), sw = read("sw.js"), lib = read("vendor/daf-renderer.js");
   assert.match(app, /extra === "daf"\) return renderDafView/);
-  assert.match(css, /@media \(max-width:759\.98px\)\{\.daf-entry\{display:none!important\}\}/);
+  assert.match(css, /@media \(max-width:759\.98px\),\(max-height:599\.98px\)\{\.daf-entry\{display:none!important\}\}/);
   for (const f of ["daf.js", "vendor/daf-renderer.js"]) assert.ok(sw.includes(`"${f}"`), `sw.js SHELL has ${f}`);
   assert.match(lib, /MIT License/); assert.match(lib, /destroy\(\)/); assert.doesNotMatch(lib, /^\s*console\.log/m);
   assert.doesNotMatch(lib, /sheet\.rules\[0\]/, "setVars no longer reads sheet.rules[0] unguarded");
