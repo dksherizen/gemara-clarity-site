@@ -1738,7 +1738,7 @@ function route(keepScroll){
   const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
   const parts = h.split("/").filter(Boolean);
   if (parts[2] !== "ameilus" && (amMounted || (current && current.am) || document.body.classList.contains("am-mode"))) amTeardown();
-  if (parts[2] !== "daf" && (dafMounted() || (current && current.dafView))) { unmountDaf(); document.body.classList.remove("daf-mode"); if (current && current.dafView) current = current.analysis ? Object.assign(current, { dafView: false }) : null; }
+  if (parts[2] !== "daf" && (dafMounted() || (current && current.dafView))) { unmountDaf(); document.body.classList.remove("daf-mode", "daf-side"); if (current && current.dafView) current = current.analysis ? Object.assign(current, { dafView: false }) : null; }
   if (!parts.length) return renderHome();
   if (parts[0] === "classics") return renderClassics(parts[1]);
   if (parts[0] === "library") return renderLibrary(parts[1]);
@@ -2021,6 +2021,22 @@ function dafStepLine(a, n){
   const t = TYPES[s.hebrewStepName] || TYPES["מימרא"];
   return `Step ${n} of ${a.steps.length} · <b class="t-${t.k}">${t.en}</b> · ${esc(s.title || "")}`;
 }
+// Side by side (Dec 3 2026, David asked for it): the daf on one side and the lit step's own words on the other. A switch on the Daf page,
+// remembered on this device; offered only where both fit (DAF_SIDE_MIN, 1100px). With it on, a tap on the daf shows that step beside it
+// instead of leaving for Sugya Flow; "Open in Sugya Flow" in the panel goes there.
+const DAF_SIDE_KEY = "gc-daf-side", DAF_SIDE_MQ = "(min-width: 1100px)";
+const dafSidePref = () => { try { return localStorage.getItem(DAF_SIDE_KEY) === "1"; } catch { return false; } };
+const dafSideOn = () => { try { return dafSidePref() && matchMedia(DAF_SIDE_MQ).matches; } catch { return false; } };
+function dafPanelHtml(c, n){
+  const a = c.analysis, s = a && a.steps[n - 1]; if (!s) return "";
+  const t = TYPES[s.hebrewStepName] || TYPES["מימרא"];
+  return `<div class="dp-kind t-${t.k}"><span class="dp-sw" aria-hidden="true"></span><b>${t.en}</b><span class="dp-n">Step ${n} of ${a.steps.length}</span></div>
+    <h2 class="dp-title">${px(s.title || "", a)}</h2>
+    ${s.stepSummary ? `<p class="dp-sum">${px(s.stepSummary, a)}</p>` : ""}
+    <div class="dp-phrases">${(s.phrases || []).map(p => `<div class="dp-ph"><p class="dp-he he" lang="he" dir="rtl">${esc(String(p.aramaic || "").replace(/<[^>]+>/g, ""))}</p><p class="dp-en">${px(p.english || "", a)}</p></div>`).join("")}</div>
+    ${s.whatsHappening ? `<details class="dp-more"><summary>What’s happening</summary><p>${px(s.whatsHappening, a)}</p></details>` : ""}
+    <a class="btn dp-open" href="${hashFor(c.m, c.i, "/s" + n)}">Open in Sugya Flow</a>`;
+}
 function dafLight(n){
   const c = current; if (!c || !c.dafView || !c.analysis) return;
   n = Math.max(1, Math.min(c.analysis.steps.length, n)); c.dafN = n; flowPosSave(c.id, n);
@@ -2029,6 +2045,7 @@ function dafLight(n){
   const line = $("#dafStep"); if (line) line.innerHTML = dafStepLine(c.analysis, n);
   const back = $("#dafBack"); if (back) back.href = hashFor(c.m, c.i, "/s" + n);
   const p = $("#dafPrevStep"), x = $("#dafNextStep"); if (p) p.disabled = n <= 1; if (x) x.disabled = n >= c.analysis.steps.length;
+  const panel = $("#dafPanel"); if (panel && dafSideOn()) { panel.innerHTML = dafPanelHtml(c, n); panel.scrollTop = 0; }
   if (lit[0] && !dafLight.quiet) { const r = lit[0].getBoundingClientRect(); if (r.top < 80 || r.bottom > innerHeight - 20) scrollTo({ top: Math.max(0, r.top + scrollY - innerHeight / 3), behavior: "smooth" }); }
 }
 async function renderDafView(m, i){
@@ -2036,7 +2053,7 @@ async function renderDafView(m, i){
   current = { m, i, id, analysis: same ? current.analysis : null, source: same ? current.source : null, text: same ? current.text : null, tab: "steps", dafView: true };
   const c = current;
   document.title = `${label(m, i)} · Daf · Gemara Clarity`;
-  pushHistory(id); setChrome(false); document.body.classList.add("daf-mode"); scrollTo(0, 0);
+  pushHistory(id); setChrome(false); document.body.classList.add("daf-mode"); document.body.classList.toggle("daf-side", dafSideOn()); scrollTo(0, 0);
   const p = neighbor(m, i, -1), n = neighbor(m, i, 1);
   const head = `<section class="card dafhead chooser dafv-head">
       <div class="runhead"><span class="rh-m he" lang="he">${masInfo(m)[1]}</span><div id="perekSlot">${perekLineHtml(m, i)}</div><span class="rh-d he" lang="he">${heShort(i)}</span></div>
@@ -2049,15 +2066,17 @@ async function renderDafView(m, i){
       <div class="dafv-bar">
         <a class="btn dafv-back" id="dafBack" href="${hashFor(m, i, "/steps")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Sugya Flow</a>
         <span class="dafv-step" id="dafStep" aria-live="polite"></span>
+        <button class="btn dafv-sidebtn" id="dafSide" type="button" aria-pressed="${dafSidePref()}" title="Show the step you are on beside the daf"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="16" rx="1"/><rect x="13" y="4" width="8" height="16" rx="1"/></svg>Side by side</button>
         <span class="dafv-nav"><button class="btn" id="dafPrevStep" type="button" aria-label="Light the step before" title="Step before">‹</button><button class="btn" id="dafNextStep" type="button" aria-label="Light the following step" title="Following step">›</button></span>
       </div>
-      <p class="dafv-hint">Tap any words of the Gemara to open that step in Sugya Flow. The step you are on is lit in its colour.</p>
+      <p class="dafv-hint">${dafSideOn() ? "Tap any words of the Gemara to see that step beside the daf." : "Tap any words of the Gemara to open that step in Sugya Flow."} The step you are on is lit in its colour.</p>
       <p class="note-ai">The steps and their colours are AI-generated, not reviewed by a rav, not for practical halacha: check them against the text and your teacher. <a href="${reportHref(m, i)}">Report a mistake</a></p>
     </section>
-    <div class="dafv-wrap" id="dafWrap"><div class="loading"><div class="spinner"></div>Loading the daf…</div></div>
+    <div class="dafv-split"><div class="dafv-wrap" id="dafWrap"><div class="loading"><div class="spinner"></div>Loading the daf…</div></div><aside class="dafv-panel" id="dafPanel" aria-label="The step you are on" aria-live="polite"></aside></div>
     <p class="dafv-note">The page is laid out like the Vilna Shas, but its lines, and where Rashi and Tosafot begin and end, won’t match the printed daf.</p>
     <div id="dafCredit"></div>
     <div class="endnav">${p ? `<a class="de-p" href="${hashFor(p.m, p.i, "/daf")}">← ${label(p.m, p.i)}</a>` : ""}${n ? `<a class="de-n" href="${hashFor(n.m, n.i, "/daf")}">${label(n.m, n.i)} →</a>` : ""}</div>`;
+  $("#dafSide").onclick = () => { try { localStorage.setItem(DAF_SIDE_KEY, dafSidePref() ? "0" : "1"); } catch {} renderDafView(m, i); };
   let t, cm;
   try {
     [c.analysis, t, cm] = await Promise.all([
@@ -2077,19 +2096,19 @@ async function renderDafView(m, i){
   const col = list => list.map(b => commentHtml(b.text)).join(" ");
   $("#dafCredit").innerHTML = dafCredit(t, cm);
   const wrap = $("#dafWrap"); wrap.innerHTML = `<div class="dafv-page" id="dafPage" lang="he" dir="rtl"></div>`;
-  try { await mountDaf($("#dafPage"), { main, inner: col(cm.inner), outer: col(cm.outer), amud: dafOf(i).amud, wide: innerWidth >= 1180 }); }
+  try { await mountDaf($("#dafPage"), { main, inner: col(cm.inner), outer: col(cm.outer), amud: dafOf(i).amud, wide: innerWidth >= 1180 && !dafSideOn() }); }
   catch (e) { console.warn("daf view", e); if (current === c) wrap.innerHTML = `<div class="notice"><b>The page couldn’t be drawn.</b><p>Your browser may be too old for it. The amud is still here in Sugya Flow.</p></div>`; return; }
   if (current !== c) return;
   $$("#dafPage .st").forEach(el => { el.tabIndex = 0; el.setAttribute("role", "link"); });
-  const page = $("#dafPage"), open = el => { const k = +el.dataset.n; flowPosSave(c.id, k); location.hash = hashFor(m, i, "/s" + k); };
+  const page = $("#dafPage"), open = el => { const k = +el.dataset.n; if (dafSideOn() && c.analysis) { dafLight.quiet = true; dafLight(k); dafLight.quiet = false; return; } flowPosSave(c.id, k); location.hash = hashFor(m, i, "/s" + k); };
   page.onclick = e => { const el = e.target.closest(".st"); if (!el) return; const sel = window.getSelection && window.getSelection(); if (sel && !sel.isCollapsed) return; open(el); };
   page.onkeydown = e => { const el = e.target.closest && e.target.closest(".st"); if (el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); open(el); } };
   if (steps.length) {
     $("#dafPrevStep").onclick = () => dafLight((c.dafN || 1) - 1); $("#dafNextStep").onclick = () => dafLight((c.dafN || 1) + 1);
     dafLight.quiet = true; dafLight(Math.min(flowPos(id), steps.length)); dafLight.quiet = false;
-  } else { $(".dafv-nav").hidden = true; $(".dafv-hint").hidden = true; $("#dafStep").textContent = "No step-by-step breakdown for this amud yet."; }
+  } else { $(".dafv-nav").hidden = true; $("#dafSide").hidden = true; document.body.classList.remove("daf-side"); $(".dafv-hint").hidden = true; $("#dafStep").textContent = "No step-by-step breakdown for this amud yet."; }
 }
-try { matchMedia(DAF_MQ).addEventListener("change", () => { if (current && current.dafView) renderDafView(current.m, current.i); }); } catch {}
+try { [DAF_MQ, DAF_SIDE_MQ].forEach(q => matchMedia(q).addEventListener("change", () => { if (current && current.dafView) renderDafView(current.m, current.i); })); } catch {}
 
 let pasukPrev = null;
 function closePasuk(){ const w = $("#pasukPop"); if (!w) return; w.remove(); document.removeEventListener("keydown", pasukKey, true); try { pasukPrev && pasukPrev.isConnected && pasukPrev.focus({ preventScroll: true }); } catch {} pasukPrev = null; }
@@ -2368,8 +2387,9 @@ registerHelp({ id:"daf", group:"On the daf", order:3, icon:"lines", where:["flow
   title:"The Daf page", sub:"The amud as a printed page, with Rashi and Tosafot.",
   body:["On a computer or tablet, **Daf** at the top of the amud lays it out like a page of the Vilna Shas: the Gemara in the middle, Rashi on the inner side and Tosafot on the outer side. In a few places the printed page has another commentary instead of Rashi (Rashbam in Bava Batra and at the end of Pesachim, Rabbeinu Gershom in Tamid), and the Daf page follows it. In Nedarim the Ran comes after Tosafot on the outer side.",
     "The step you are on is lit in its colour. The arrows beside it light the step before or after. Tap any words of the Gemara to open that step in Sugya Flow, or tap **Sugya Flow** to go back.",
+    "On a wide screen, **Side by side** puts the step you are on next to the daf: its kind, title, summary, and the Aramaic with English. Then a tap on the daf shows that step beside it, and **Open in Sugya Flow** takes you there. Your choice is remembered on this device.",
     "The lines, and where Rashi and Tosafot begin and end, won’t match the printed daf exactly. The Daf page isn’t shown on phones: the screen is too narrow for it."],
-  labels:["Daf", "Sugya Flow"] });
+  labels:["Daf", "Sugya Flow", "Side by side", "Open in Sugya Flow"] });
 registerHelp({ id:"saved", group:"Your things", order:1, icon:"bookmark", where:["home","flow"],
   title:"Bookmarks, history and My words", sub:"Find your way back.",
   body:["Tap **Bookmark** at the bottom of any daf to keep it.",
