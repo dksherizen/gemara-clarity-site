@@ -87,7 +87,7 @@ export function mountAmeilus(root, ctx){
         <div class="am-head">
           <div><h1 class="am-title"><span class="am-entitle">${esc(label)}</span> <span class="he am-hetitle" lang="he">${esc(heLabel)}</span></h1>
           <div class="am-sub" id="amSub"></div></div>
-          <div class="am-headnav">${ctx.prevHref ? `<a class="iconbtn" href="${ctx.prevHref}" aria-label="Previous amud" title="Previous amud">‹</a>` : ""}${ctx.nextHref ? `<a class="iconbtn" href="${ctx.nextHref}" aria-label="Next amud" title="Next amud">›</a>` : ""}</div>
+          <div class="am-headnav">${ctx.dafHref ? `<a class="btn daf-entry am-dafbtn" href="${ctx.dafHref}" title="See this amud as a printed page, with Rashi and Tosafot (nothing coloured)">Daf</a>` : ""}${ctx.prevHref ? `<a class="iconbtn" href="${ctx.prevHref}" aria-label="Previous amud" title="Previous amud">‹</a>` : ""}${ctx.nextHref ? `<a class="iconbtn" href="${ctx.nextHref}" aria-label="Next amud" title="Next amud">›</a>` : ""}</div>
         </div>
         ${ctx.modeBar || ""}
         <div class="am-tip" id="amTip" hidden></div>

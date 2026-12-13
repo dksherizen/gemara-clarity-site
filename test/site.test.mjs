@@ -136,7 +136,7 @@ test("picker groups by perek with a jump bar, the daf header names the perek, an
   assert.match(read("sw.js"), /"data\/perakim\.json"/);
 });
 
-test("perek view is always on: no By perek / All dapim switch, and the home library groups by perek too", () => {
+test("perek view is always on: no By perek / All dapim switch, and the daf library groups by perek too", () => {
   const js = read("app.js"), css = read("gc.css");
   assert.doesNotMatch(js, />By perek</); assert.doesNotMatch(js, />All dapim</);
   assert.doesNotMatch(js, /pk-mode/); assert.doesNotMatch(js, /data-mode/); assert.doesNotMatch(css, /\.pk-mode/);
@@ -145,13 +145,12 @@ test("perek view is always on: no By perek / All dapim switch, and the home libr
   assert.match(js, /ps\.length < 2\) return null/, "one perek or no perakim data: plain grid");
   // both places use the shared grouping, headers and jump bar
   const picker = js.slice(js.indexOf("const showDafGrid"), js.indexOf('body.addEventListener("click"'));
-  const lib = js.slice(js.indexOf("function libraryHtml"), js.indexOf("function refreshLibrary"));
-  for (const [name, src] of [["picker", picker], ["library", lib]]) {
-    assert.match(src, /perekGroups\(k\)/, name); assert.match(src, /perekHeadHtml\(p\)/, name); assert.match(src, /perekJumpHtml\(/, name); assert.match(src, /midLegendHtml/, name);
-  }
-  assert.match(lib, /id="lib-\$\{k\}-pk-\$\{p\.n\}"/);
-  assert.match(js, /data-libjump/); assert.match(js, /if \(!current\) refreshLibrary\(\)/, "library re-lists when perakim arrive");
-  for (const sel of [".lib-row .pk-jump", ".lib-row .chip.mid", ".lib-body"]) assert.ok(css.includes(sel), sel);
+  assert.match(picker, /perekGroups\(k\)/); assert.match(picker, /perekHeadHtml\(p\)/); assert.match(picker, /perekJumpHtml\(/); assert.match(picker, /midLegendHtml/);
+  // v9 (Nov 27 2026): the daf library is its own page (#/library); a masechta opens in place to its amudim, under the same perek grouping
+  const lib = js.slice(js.indexOf("function libraryPickerHtml"), js.indexOf("function refreshLibrary"));
+  assert.match(lib, /perekGroups\(k\)/, "library"); assert.match(lib, /class="gc-pk"/, "library"); assert.match(lib, /midOf\(i\)/, "library");
+  assert.match(js, /if \(parts\[0\] === "library"\) return renderLibrary\(parts\[1\]\)/); assert.match(js, /if \(!current\) refreshLibrary\(\)/, "library re-lists when the index or the perakim arrive");
+  for (const sel of [".gc-pk", ".gc-amud-chip", ".gc-tractate-toggle"]) assert.ok(css.includes(sel), sel);
 });
 
 test("perekGroups: the shared grouping rule (run in isolation)", () => {
@@ -206,4 +205,52 @@ test("Help stays in step with the app", () => {
   for (const m of help.matchAll(/id:"[^"]+", group:"([^"]+)"/g)) assert.ok(groups.includes(`"${m[1]}"`), "Help group " + m[1] + " is not in HELP_GROUPS");
   for (const m of help.matchAll(/where:\[([^\]]*)\]/g)) for (const w of m[1].match(/"[^"]+"/g) || []) assert.ok(["\"home\"", "\"classics\"", "\"flow\"", "\"ameilus\""].includes(w), "unknown screen " + w);
   assert.doesNotMatch(help, /\bAa\b|beside Aa|More detail opens the deeper|Unresolved|teiku/, "Help still names a control or tag that is gone");
+});
+
+// Daf view (Dec 3 2026): the pure parts of daf.js. The page drawing itself runs only in a browser.
+test("Daf view: words, word-to-step alignment, commentaries and which commentary goes where", async () => {
+  const d = await import(pathToFileURL(path.join(SITE, "daf.js")).href);
+  // the page's words: no tags, vowels or modern punctuation; ״ goes only at the edge of a word, so ר״ל keeps it
+  assert.deepEqual(d.dafWords(["<b>מַאֵימָתַי</b> קוֹרִין — ״שְׁמַע״? ר״ל: א/ב!"]), ["מאימתי", "קורין", "שמע", "ר״ל", "א", "ב"]);
+  // every word of a real amud lands on a step, in order, when the text is the breakdown's own phrases with punctuation added
+  const br = JSON.parse(read("data/b/Berakhot_2_a.json"));
+  const segs = br.steps.flatMap(s => s.phrases.map(p => p.aramaic + "?"));
+  const words = d.dafWords(segs), owner = d.alignSteps(words, br.steps);
+  assert.equal(owner.matched, words.length);
+  assert.equal(owner[0], 0); assert.equal(owner[words.length - 1], br.steps.length - 1);
+  for (let k = 1; k < owner.length; k++) assert.ok(owner[k] >= owner[k - 1], "steps run in order");
+  // a word the breakdown doesn't have joins the step before it; a missing word doesn't throw the rest off
+  const steps = [{ phrases: [{ aramaic: "אמר רב" }] }, { phrases: [{ aramaic: "תא שמע מהא" }] }];
+  assert.deepEqual([...d.alignSteps(["אמר", "רב", "נחמן", "תא", "מהא"], steps)], [0, 0, 0, 1, 1]);
+  // spans: one per run of a step, with its number and kind colour
+  const html = d.mainHtml(["אמר", "רב", "תא"], [0, 0, 1], [{ hebrewStepName: "מימרא" }, { hebrewStepName: "קשיא" }], k => ({ "מימרא": { k: "mimra", en: "Statement" }, "קשיא": { k: "kashya", en: "Challenge" } })[k]);
+  assert.match(html, /^<span class="st t-mimra" data-n="1"[^>]*>אמר רב<\/span> <span class="st t-kashya" data-n="2"[^>]*>תא<\/span>$/);
+  // the opening words of a comment are bold; Rabbeinu Gershom ends them with a full stop; text is escaped
+  assert.equal(d.commentHtml([["מאימתי - משעה <שהכהנים>"]]), '<b class="dh">מאימתי</b> משעה');
+  assert.equal(d.commentHtml(["במסיבה מחילה. בא וישב"]), '<b class="dh">במסיבה מחילה</b> בא וישב');
+  assert.equal(d.commentHtml(["א < ב"]), "א &lt; ב");
+  // which commentary goes where (Sefaria's coverage, checked Dec 3 2026)
+  const P = (m, daf, a) => d.commentaryPlan(m, daf, a);
+  assert.deepEqual(P("Berakhot", 2, "a"), { inner: ["Rashi"], outer: ["Tosafot"] });
+  assert.deepEqual(P("Bava_Batra", 28, "b"), { inner: ["Rashi"], outer: ["Tosafot"] });
+  assert.deepEqual(P("Bava_Batra", 29, "a"), { inner: ["Rashi", "Rashbam"], outer: ["Tosafot"] });
+  assert.deepEqual(P("Bava_Batra", 30, "a"), { inner: ["Rashbam"], outer: ["Tosafot"] });
+  assert.deepEqual(P("Pesachim", 99, "a"), { inner: ["Rashi"], outer: ["Tosafot"] });
+  assert.deepEqual(P("Pesachim", 99, "b"), { inner: ["Rashbam"], outer: ["Tosafot"] });
+  assert.deepEqual(P("Pesachim", 121, "b"), { inner: ["Rashbam"], outer: ["Tosafot"] });
+  assert.deepEqual(P("Tamid", 26, "a"), { inner: ["Rabbeinu_Gershom"], outer: [] });
+  assert.deepEqual(P("Nedarim", 2, "a"), { inner: ["Rashi"], outer: ["Tosafot", "Ran"] });
+  for (const m of ["Bava_Kamma", "Sanhedrin", "Shabbat"]) assert.ok(![...P(m, 10, "a").inner, ...P(m, 10, "a").outer].includes("Ran"), "Sefaria's Ran_on_<X> is on the Rif's pages, not the Gemara's");
+  // resizing: the 600px look scales with the width, inside its limits
+  assert.deepEqual(d.dafOptions(600).fontSize, { main: "15px", side: "10.5px" });
+  assert.equal(d.dafOptions(900).contentWidth, "900px"); assert.equal(d.dafOptions(900).fontSize.main, "22.5px");
+  assert.equal(d.dafOptions(100).contentWidth, d.DAF_W_MIN + "px"); assert.equal(d.dafOptions(5000).contentWidth, d.DAF_W_MAX + "px");
+  assert.equal(d.DAF_MIN_WIDTH, 760); assert.equal(d.DAF_MIN_HEIGHT, 600);
+  // wiring: the route, the phone rule, the offline worker and the vendored library's patches
+  const app = read("app.js"), css = read("gc.css"), sw = read("sw.js"), lib = read("vendor/daf-renderer.js");
+  assert.match(app, /extra === "daf"\) return renderDafView/);
+  assert.match(css, /@media \(max-width:759\.98px\),\(max-height:599\.98px\)\{\.daf-entry\{display:none!important\}\}/);
+  for (const f of ["daf.js", "vendor/daf-renderer.js"]) assert.ok(sw.includes(`"${f}"`), `sw.js SHELL has ${f}`);
+  assert.match(lib, /MIT License/); assert.match(lib, /destroy\(\)/); assert.doesNotMatch(lib, /^\s*console\.log/m);
+  assert.doesNotMatch(lib, /sheet\.rules\[0\]/, "setVars no longer reads sheet.rules[0] unguarded");
 });

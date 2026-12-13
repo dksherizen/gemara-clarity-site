@@ -19,6 +19,7 @@ How the site works and how to change it safely. Written Nov 5 2026 for David and
 ## The folders
 
 - `index.html`, `app.js`, `gc.css`, `acct.js`, `ameilus/`, `mywords.js`, `mishnah.js`: the app.
+- `img/`: the three photos on the home page and the Daf library (from the Pammy redesign, Nov 27 2026). `fonts/plus-jakarta-sans.woff2` is the one Latin typeface (SIL Open Font License; the licence text sits beside it).
 - `sw.js`: the offline worker. **When you change any app file, raise the version string `V` at the top**, so phones pick up the change.
 - `data/b/<Masechet>_<daf>_<a|b>.json`: one AI-written breakdown per amud. `data/b/index.json` lists them and holds the data version.
 - `data/classics.json`: the 291 Classics (with their Suggested-order group and type). After editing it, raise `CL_REV` in `app.js` (and `V` in `sw.js`) so phones fetch the new list at once.
@@ -54,6 +55,15 @@ On this computer a push runs the check automatically and stops if something is b
 **Put changes live:** commit and push to `main`.
 
 **Undo the last change on the live site:** `git revert HEAD` and push. The previous version is live again within about 2 minutes.
+
+## The Android app (Nov 27 2026)
+
+- The app is the live site shown full-screen by Chrome on the phone or tablet (a "Trusted Web Activity"). It has no copy of the site inside it, so **a change to the site reaches the app with no new app build**. Package name: `org.gemaraclarity.app`.
+- `android/` is the app project (made with Bubblewrap's generator; `android/twa-manifest.json` holds its settings). It is not served to visitors (`.assetsignore`).
+- **The signing key is not in this repo and must never be.** David holds `gemaraclarity-upload.jks` and its password. Every later version of the app must be signed with the same key, or phones will refuse the update. Lose it and the app has to be reinstalled from scratch.
+- `_worker/index.js` answers `/.well-known/assetlinks.json` with that key's public fingerprint. That is what lets the app hide the address bar. If the key changes, or Google Play re-signs the app, add the new fingerprint there.
+- To rebuild: Android SDK (platform 36, build-tools 36) and JDK 17+; in `android/`, `gradle assembleRelease`, then `zipalign` and `apksigner sign` with the key. Raise `appVersionCode` in `android/app/build.gradle` each time.
+- Offline in the app is the site's own: Menu › Downloads saves a masechta or the whole library to the device.
 
 ## Rules that keep it safe
 
