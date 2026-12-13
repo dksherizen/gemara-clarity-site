@@ -2744,3 +2744,67 @@ html body .step .explain :is(p,dd,dt,li,summary){font-family:var(--ui-font)}
 .dl .ofl-save{width:100%;justify-content:flex-start}
 .gc-library-search #libDownloads{margin-top:6px;cursor:pointer}
 .gc-library-search #libDownloads svg:first-child{color:var(--gc-teal)}
+
+/* ---------- Daf view (Dec 3 2026): #/<Masechet>/<daf><a|b>/daf, the amud in the Vilna page shape (daf.js, vendor/daf-renderer.js) ----------
+   Desktop and tablet only: below 760px wide or 600px tall (DAF_MIN_WIDTH / DAF_MIN_HEIGHT in daf.js) the "Daf" button is hidden and the route shows a note. */
+@media (max-width:759.98px),(max-height:599.98px){.daf-entry{display:none!important}}
+body.daf-mode{padding-bottom:24px}
+.dafv-head{padding:4px 0 0}
+.dafv-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0 4px}
+.dafv-back svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;margin-inline-end:4px;vertical-align:-3px}
+.dafv-step{flex:1;min-width:200px;font-size:14px;color:var(--muted)}
+.dafv-step b{color:var(--c);font-weight:700}
+.dafv-nav{display:inline-flex;gap:6px}
+.dafv-nav .btn{min-width:38px;justify-content:center;font-size:18px;line-height:1}
+.dafv-hint{font-size:13px;color:var(--faint);margin:6px 2px 0}
+.dafv-wrap{display:flex;justify-content:center;margin:18px 0 6px;padding:22px 16px 26px;background:#fffdf8;border:1px solid var(--border,#e3e3e3);border-radius:12px;overflow-x:auto}
+.dafv-page{position:relative;margin:0 auto;color:#1d1d1f;flex:none}
+.dafv-page .dh{font-weight:600}
+.dafv-page .st{cursor:pointer;border-radius:3px}
+.dafv-page .st:hover{background:color-mix(in srgb,var(--c) 10%,#fffdf8)}
+.dafv-page .st.cur{background:color-mix(in srgb,var(--c) 20%,#fffdf8);box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent);color:color-mix(in srgb,var(--c) 55%,#000)}
+.dafv-page .st:focus-visible{outline:2px solid var(--c);outline-offset:1px}
+body.no-colors .dafv-page .st.cur{background:color-mix(in srgb,var(--text) 10%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--text) 25%,transparent)}
+body.no-colors .dafv-page .st:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}
+.dafv-note{font-size:12.5px;color:var(--faint);text-align:center;margin:4px 4px 0}
+.dafv-narrow{margin-top:14px}
+/* Daf view, full screen (Dec 3 2026): only the daf, one slim bar, the AI notice and credits small underneath */
+.dafv-fsbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;margin-inline-end:6px;vertical-align:-3px}
+.dafv-gap{flex:1}
+.dafv-fnote{display:none}
+body.daf-focus .topbar,body.daf-focus .dafv-head>.runhead,body.daf-focus .dafv-head>.refline,body.daf-focus .dafv-hint,body.daf-focus .dafv-head>.note-ai,body.daf-focus .dafv-note,body.daf-focus .endnav,body.daf-focus .skip{display:none!important}
+body.daf-focus .dafv-fnote{display:block;text-align:center;font-size:12px;margin:8px 0 0}
+body.daf-focus #dafCredit .src{font-size:11.5px;text-align:center;margin:4px 0 0}
+body.daf-focus main#view,body.daf-focus.on-daf main#view,body.daf-focus.daf-side main#view{max-width:none;padding:0 20px 16px;margin:0}
+body.daf-focus .layout{display:block}
+body.daf-focus .dafv-head{position:sticky;top:0;z-index:20;background:var(--bg);padding:6px 0}
+body.daf-focus .dafv-bar{margin:0}
+body.daf-focus .dafv-split{margin-top:8px}
+body.daf-focus .dafv-wrap{margin:8px 0 0;padding:16px 12px 20px}
+body.daf-focus.daf-side .dafv-panel{top:64px;max-height:calc(100vh - 80px)}
+.am-headnav .am-dafbtn{min-height:36px;padding:6px 14px;margin-inline-end:6px;font-size:14px}
+/* Daf view, side by side (Dec 3 2026): the step you are on beside the daf, from 1100px wide; the switch is hidden below that */
+@media (max-width:1099.98px){.dafv-sidebtn{display:none!important}}
+.dafv-sidebtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;margin-inline-end:6px;vertical-align:-3px}
+.dafv-sidebtn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.dafv-panel{display:none}
+body.daf-side.on-daf main#view,body.daf-side main#view{max-width:1240px}
+body.daf-side .dafv-split{display:grid;grid-template-columns:var(--dp-w,380px) 14px minmax(0,1fr);gap:0 6px;align-items:start;margin-top:18px}
+body.daf-side .dafv-split .dafv-wrap{margin:0;order:3;justify-content:center}
+.dafv-resize{display:none}
+body.daf-side .dafv-resize{display:block;order:2;align-self:stretch;cursor:col-resize;border-radius:7px;position:relative;touch-action:none;min-height:200px}
+body.daf-side .dafv-resize::after{content:"";position:absolute;top:0;bottom:0;left:6px;width:2px;border-radius:1px;background:var(--border,#e3e3e3)}
+body.daf-side .dafv-resize:hover::after,body.daf-side .dafv-resize:focus-visible::after,body.daf-resizing .dafv-resize::after{background:var(--accent);width:3px}
+body.daf-resizing{cursor:col-resize;user-select:none}
+body.daf-side .dafv-panel{display:block;order:1;position:sticky;top:72px;max-height:calc(100vh - 90px);overflow:auto;background:var(--panel,#fff);border:1px solid var(--border,#e3e3e3);border-radius:12px;padding:16px 18px}
+.dp-kind{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--c)}
+.dp-sw{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.dp-n{margin-inline-start:auto;color:var(--muted);font-size:13px}
+.dp-title{font-size:20px;line-height:1.3;margin:8px 0 6px}
+.dp-sum{font-size:15px;color:var(--text);margin:0 0 10px}
+.dp-ph{padding:8px 0;border-top:1px solid var(--border,#e3e3e3)}
+.dp-he{font:400 20px/1.5 'Frank Ruhl Libre',serif;margin:0 0 2px;text-align:right}
+.dp-en{font-size:15px;color:var(--muted);margin:0}
+.dp-more{margin:10px 0 0;font-size:15px}
+.dp-more summary{cursor:pointer;font-weight:600}
+.dp-open{margin-top:12px}

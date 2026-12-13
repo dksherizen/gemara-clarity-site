@@ -137,6 +137,7 @@ A no-build, framework-free static web app (plain HTML, CSS and ES modules) plus 
 | `gc.css` | All styles. Light theme only is shown (Dark and Sepia were retired Nov 15 2026; their token blocks stay for the tests); one color variable per step kind per theme (tested). The last section, v9, is the current look: the colour tokens are set once in the v8 token line, the study screens follow Pammy's `study.css`, and the home page, library and footer use `gc-*` classes. |
 | `mishnah.js` | Marks a step "Mishnah" at display time from Sefaria's `מתני׳` / `גמ׳` markers. No AI involved. |
 | `ameilus/core.js`, `ameilus/ui.js`, `ameilus/words.js` | Ameilus mode (v3.6.0): pure logic (tokenizing the amud, scoring the learner's passage marks), UI (`mountAmeilus(root, ctx)`), and one table of the words Ameilus uses about itself. |
+| `daf.js`, `vendor/daf-renderer.js` | Daf view (Dec 3 2026): the amud in the Vilna page shape. `daf.js` holds the pure parts (cleaning the Sefaria text into words, `alignSteps()` word→step, `commentaryPlan()` which commentary goes in which column, `commentHtml()`) and `mountDaf()`/`unmountDaf()`. `vendor/daf-renderer.js` is TalmudLab's daf-renderer 1.1.4 (MIT, unmaintained since 2021), vendored and patched: `setVars()` guarded against empty or cross-origin stylesheets, console logging removed, amud float set on every render, `destroy()` added. Fonts are the site's own (Frank Ruhl Libre, Noto Rashi Hebrew); the library's Mekorot fonts are not shipped (no licence stated). |
 | `mywords.js` | `#/words` list and `#/words/cards` flashcards (Leitner-style boxes). Words live in localStorage `gc-am3-mywords`; card state in `gc-mw-cards` (device only). |
 | `acct.js` | Optional Google sign-in and sync. See "Accounts and sync" below. |
 | `sw.js` | Service worker. See "Offline". |
@@ -156,6 +157,7 @@ A no-build, framework-free static web app (plain HTML, CSS and ES modules) plus 
 | `…/steps` (old alias `…/shiur`) | Sugya Flow |
 | `…/s<n>` | Sugya Flow, jumped to step n |
 | `…/ameilus` | Ameilus |
+| `…/daf` | Daf view: Gemara with the inner commentary and Tosafot in the Vilna page shape; the reader's current step lit in its kind colour; a tap on a word opens `…/s<n>`. Reached from the **Daf** button in the Sugya Flow head. Screens narrower than 760px or shorter than 600px (`DAF_MIN_WIDTH`, `DAF_MIN_HEIGHT`: a phone upright or sideways) get no button and the route shows a note, so it never appears in the Android app. |
 | `#/classics`, `#/classics/<id>` | Classics list / one Classic |
 | `#/words`, `#/words/cards` | My words / flashcards |
 
@@ -166,7 +168,8 @@ Odd spellings and case are normalized in place (`routeCanon()`); anything that i
 1. `app.js` fetches `data/b/index.json` (cached 10 minutes) to learn the list of amudim and the **data version**.
 2. It fetches `data/b/<Masechet>_<daf>_<a|b>.json?v=<version>` (`loadCloudAnalysis`). Because the version is in the URL, a correction reaches phones as soon as the version changes. If our file can't load, the page says so and offers a retry. (Since Nov 5 2026 there is **no fallback** to the old app's Firestore library; `FS_BASE` in `app.js` is a leftover constant.)
 3. In parallel it fetches the Sefaria text for the amud (`/api/texts/<Masechet>.<daf><a|b>?context=0&commentary=0&pad=0`, cached 60 days), used for the Mishnah badge, Ameilus's raw text and the credit line.
-4. It renders Sugya Flow (or mounts Ameilus) from the breakdown's `steps`. Classics point into the same steps (`data/classics.json`). Words saved from either mode go to My words.
+4. The Daf view also fetches the commentaries `commentaryPlan()` picks, Hebrew only, from `/api/v3/texts/<Book>_on_<Masechet>.<daf><a|b>?version=hebrew&return_format=text_only` (cached 60 days; the same address the Rashi/Tosfos buttons use, so one saved copy serves both). Default Rashi inside, Tosafot outside; Bava Batra: Rashi to 28b, Rashi + Rashbam on 29a, Rashbam from 29b; Pesachim 99b–121b: Rashbam; Tamid: Rabbeinu Gershom, no Tosafot; Nedarim: Tosafot then the Ran on the outer side (Sefaria's `Ran_on_Nedarim` is on the Gemara's pages). Elsewhere Sefaria's `Ran_on_<X>` is on the Rif's pages and is never used.
+5. It renders Sugya Flow (or mounts Ameilus) from the breakdown's `steps`. Classics point into the same steps (`data/classics.json`). Words saved from either mode go to My words.
 
 `cachedJSON()` keeps responses in the Cache Storage bucket `gc2-data-v1` with a TTL, and serves the saved copy when offline.
 
@@ -178,7 +181,7 @@ Daf Yomi comes from Sefaria's calendar API; if that has no answer, `dafYomiLocal
 - Fetch strategy for same-origin GETs: network first; if a saved copy exists and the network hasn't answered within 0.8 s, the saved copy is used. Amud files are answered early only by a copy of the **same data version**; an older version is used only when the network actually fails. `/__/` (sign-in) is never cached. Navigations to static daf pages (`/shabbat/21b/`) are not intercepted.
 - Cross-origin requests (Sefaria) are not handled by the worker; `app.js` caches them itself.
 - **Two version strings:** raise `V` in `sw.js` whenever an app file changes (so installed copies update). The **data version** in `data/b/index.json` is raised automatically by `tools/apply-repairs.mjs` whenever content changes. Raise `CL_REV` in `app.js` (and `V`) whenever `data/classics.json` changes.
-- Settings › Offline can save whole masechtos or the whole library ahead of time.
+- Settings › Offline (and Menu › Downloads) can save whole masechtos or the whole library ahead of time; since Dec 3 2026 that includes the Daf view's commentaries. The size estimates (`OFL_KB`) were not raised for them.
 
 ### Accounts and sync (`acct.js`, Firebase `gemara-clarity-accounts`)
 
@@ -285,7 +288,8 @@ Commit and push to `main`; live in about 2 minutes. Undo with `git revert HEAD` 
 ### Folder map
 
 ```
-index.html  app.js  gc.css  acct.js  mishnah.js  mywords.js   the app
+index.html  app.js  gc.css  acct.js  mishnah.js  mywords.js  daf.js   the app
+vendor/                       daf-renderer.js (MIT, vendored and patched) for the Daf view
 ameilus/                      Ameilus mode (core, ui, words)
 sw.js  manifest.json          offline worker, PWA manifest
 fonts/  *.png  *.svg          fonts, icons, logo, share image
