@@ -104,7 +104,7 @@ export function newMeta(items, cur){
 // the keys "Clear this device" removes on sign-out: bookmarks, history and Ameilus progress (display settings and saved dapim stay)
 export function clearDevice(st){
   const ks = ["gc2-bookmarks", "gc2-history", "gc-am3-mywords"];
-  for (let i = 0; i < st.length; i++) { const k = st.key(i); if (k && k.startsWith("gc-am3:")) ks.push(k); }
+  for (let i = 0; i < st.length; i++) { const k = st.key(i); if (k && (k.startsWith("gc-am3:") || k.startsWith("gc-bare:"))) ks.push(k); }
   for (const k of ks) { try { st.removeItem(k); } catch {} }
 }
 
@@ -280,7 +280,13 @@ function onKey(e){
   if (!menu) return;
   if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeMenu(true); return; }
   if (e.key === "ArrowDown" || e.key === "ArrowUp") { const l = items(); if (!l.length) return; e.preventDefault(); const i = l.indexOf(document.activeElement); l[(i + (e.key === "ArrowDown" ? 1 : l.length - 1 + (i < 0 ? 1 : 0))) % l.length].focus(); }
-  if (e.key === "Tab" && !menu.contains(document.activeElement)) closeMenu(false);
+  if (e.key === "Tab") {
+    const rows = items().filter(row => !row.disabled && row.getClientRects().length);
+    if (!rows.length) return closeMenu(true);
+    e.preventDefault();
+    const i = rows.indexOf(document.activeElement);
+    rows[(i + (e.shiftKey ? rows.length - 1 : 1)) % rows.length].focus();
+  }
 }
 function onDown(e){ if (menu && !menu.contains(e.target) && !(btn() && btn().contains(e.target))) closeMenu(false); }
 function onMove(){ closeMenu(false); }
@@ -306,7 +312,7 @@ export function toggleMenu(e){
   menu.addEventListener("click", ev => { const t = ev.target.closest("[data-pm]"); if (!t) return; ev.stopPropagation(); pick(t.dataset.pm, t); });
   document.addEventListener("keydown", onKey, true); document.addEventListener("pointerdown", onDown, true);
   addEventListener("resize", place); addEventListener("hashchange", onMove);
-  if (e && e.detail === 0) { const f = items()[0]; if (f) f.focus(); } // opened from the keyboard: focus the first row
+  items()[0]?.focus({ preventScroll: true });
 }
 function pick(k, el){
   if (k === "google") { const err = menu.querySelector(".si-err"); return googleSignIn(el, t => { err.textContent = t; err.hidden = !t; }); }

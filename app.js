@@ -413,7 +413,7 @@ function openSheet(title, html, onMount){
   const old = $("#sheetBody"), fresh = old.cloneNode(false); old.replaceWith(fresh); // drop listeners from the previous sheet
   $("#sheetTitle").textContent = title; fresh.innerHTML = html;
   $("#sheet").hidden = false; $("#backdrop").hidden = false; document.body.style.overflow = "hidden";
-  openSheet.last = document.activeElement;
+  if (!openSheet.inert) openSheet.last = document.activeElement;
   // Nov 5 2026: an open sheet gets its own history entry, so the phone's Back button closes the sheet instead of leaving the daf
   if (!(history.state && history.state.gcSheet)) { try { history.pushState({ gcSheet: 1 }, ""); openSheet.url = location.href; } catch {} }
   if (!openSheet.inert) { openSheet.inert = [...document.body.children].filter(el => !["sheet", "backdrop", "toast", "srStatus", "disc"].includes(el.id) && !el.hasAttribute("inert")); openSheet.inert.forEach(el => el.setAttribute("inert", "")); } // v99r: the page behind the open sheet takes no focus
@@ -672,7 +672,7 @@ function openSettings(){
     <p class="small" style="margin:0 0 8px">Every daf you open is saved on this device automatically. You can also save the whole breakdown library now (${cloudIds.size || "all"} amudim) for learning without signal.</p>
     <button class="btn ofl-all" id="saveAll">Save library for offline<span class="sz">${oflMB(OFL_ALL_KB)}</span></button> <span class="small" id="saveAllMsg"></span><div id="oflList" class="ofl-list">${oflListHtml()}</div>
     <h3 style="margin:22px 0 4px;font-size:16px">About</h3>
-    <p class="small" style="margin:0">Text and translation: Sefaria, William Davidson Edition (CC BY-NC). Step-by-step breakdowns are AI-generated; check them against the text and your teacher. <a href="/about/">About Gemara Clarity</a> · <a href="/privacy/">Privacy</a> · <a href="mailto:${CONTACT}">${CONTACT}</a></p>
+    <p class="small" style="margin:0">Full text and published translation via Sefaria, William Davidson Edition (CC BY-NC). Phrase translations and breakdowns are AI-generated; check them against the text and your teacher. <a href="/about/">About Gemara Clarity</a> · <a href="/privacy/">Privacy</a> · <a href="mailto:${CONTACT}">${CONTACT}</a></p>
     <p class="small" style="margin:8px 0 0"><button class="linkbtn disc-link" id="discAgain" type="button">About this content (AI disclaimer)</button></p>
     <p class="small"><button class="btn" id="clearData" style="margin-top:10px">Clear my bookmarks, history and saved data</button></p>`;
   openSheet("Settings", html, body => {
@@ -933,10 +933,10 @@ function markClassics(c, a){
     if (!C || current !== c) return;
     for (const it of C.items) {
       const s = clAt(it.start), e = clAt(it.end), back = it.partOf || it.id, name = `<a href="#/classics/${esc(back)}">${esc(clName(it))}</a>`;
-      const mark = (n, where, html) => { const el = document.getElementById("s" + n); const sb = el && $(".sbody", el); if (sb && !el.querySelector(`.classic-mark[data-cl="${it.id}"][data-w="${where}"]`)) sb.insertAdjacentHTML("beforeend", /* v7.1: the "begins with this step" note also sits at the foot of the step, so nothing stands between the kind and the title */ `<div class="classic-mark ${where}" data-cl="${esc(it.id)}" data-w="${where}" role="note">${html}</div>`); }; // v4: the note sits inside its own step, so it shows with that step only
+      const mark = (n, where, html) => { const el = document.getElementById("s" + n); const sb = el && $(".sbody", el); if (sb && !el.querySelector(`.classic-mark[data-cl="${it.id}"][data-w="${where}"]`)) sb.insertAdjacentHTML(where === "end" ? "afterbegin" : "beforeend", `<div class="classic-mark ${where}" data-cl="${esc(it.id)}" data-w="${where}" role="note">${html}</div>`); }; // v4: the note sits inside its own step, so it shows with that step only
       if (s.m !== c.m) continue;
       if (s.i === c.i) mark(it.start.step, "start", `The classic sugya ${name} begins with this step. It runs to ${it.end.daf}, step ${it.end.step}.`);
-      if (e.i === c.i) mark(it.end.step, "end", `The classic sugya ${name} ends with this step. <a href="#/classics">More classics</a>`);
+      if (e.i === c.i) mark(it.end.step, "end", `The classic sugya ${name} ends here. Continue through the amud or explore <a href="#/classics">More classics</a>`);
       if (s.i < c.i && c.i < e.i && a.steps && a.steps.length) mark(1, "start", `This whole amud is part of the classic sugya ${name}, which runs to ${it.end.daf}, step ${it.end.step}.`);
       if (it.context && refId(it.context.m, dafIdx(it.context.m, it.context.daf)) === c.id) mark(it.context.from, "ctx", `Steps ${it.context.from}–${it.context.to} set the scene for the classic sugya ${name}.`);
     }
@@ -972,7 +972,7 @@ function siteFooterHtml(){
   return `<footer class="gc-footer"><div class="gc-container">
     <div class="gc-footer-row"><div><span class="gc-foot-brand"><img src="logo-mark.svg" alt="" width="34" height="34"><span>gemara clarity<i>.</i></span></span><p>Gemara, phrase by phrase.</p></div>
       <nav aria-label="Footer"><a href="#/library">Daf library</a><a href="#/classics">Classics</a><a href="/about/">About &amp; sources</a><a href="/privacy/">Privacy</a><a href="mailto:${CONTACT}">Contact</a></nav></div>
-    <p class="gc-footer-note">The step breakdowns, translations and explanations are AI-generated, not reviewed by a rav, and not for practical halacha: check them against the text and your teacher. Text and reference translation: Sefaria, William Davidson Edition (<a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="noopener">CC BY-NC 4.0</a>). <a href="mailto:${CONTACT}?subject=${encodeURIComponent("Gemara Clarity: a mistake")}">Report a mistake</a></p>
+    <p class="gc-footer-note">The step breakdowns, phrase translations and explanations are AI-generated, not reviewed by a rav, and not for practical halacha: check them against the text and your teacher. Text and reference translation: Sefaria, William Davidson Edition (<a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="noopener">CC BY-NC 4.0</a>). <a href="mailto:${CONTACT}?subject=${encodeURIComponent("Gemara Clarity: a mistake")}">Report a mistake</a></p>
     <div class="gc-footer-bottom">© Gemara Clarity</div></div></footer>`;
 }
 function modeCardsHtml(){
@@ -989,7 +989,7 @@ function renderHome(){
   const amudLink = id => { const p = parseId(id); return masInfo(p.m) ? `<a href="${hashFor(p.m, p.i)}"><span>${label(p.m, p.i)}</span><span lang="he">${heLabel(p.m, p.i)}</span></a>` : ""; };
   const list = (title, items) => `<section><h2>${title}</h2>${items}</section>`;
   const yours = [
-    bm.length ? list("Bookmarks", bm.slice(0, 6).map(amudLink).join("")) : "",
+    bm.length ? list("Bookmarks · whole amud", bm.slice(0, 6).map(amudLink).join("")) : "",
     h.length > 1 ? list("Recently learned", h.slice(0, 6).map(x => amudLink(x.id)).join("")) : "",
     mwN ? list("My words", `<a href="#/words"><span>${mwN} saved word${mwN === 1 ? "" : "s"}</span>${gi("right")}</a><a href="#/words/cards"><span>Flashcards</span>${gi("right")}</a>`) : ""].filter(Boolean).join("");
   $("#view").innerHTML = `<div class="gc-site">
@@ -998,10 +998,10 @@ function renderHome(){
       <div class="gc-hero-copy">
         <p class="gc-eyebrow">THE DAF, STEP BY STEP</p>
         <h1 id="heroTitle">Learn Gemara. <br>Find the thread<span>.</span></h1>
-        <p class="gc-hero-description">Read Aramaic phrase by phrase and see how each question and answer fits.</p>
+        <p class="gc-hero-description">Follow the argument with English beside each phrase, or mark the passages yourself in Ameilus.</p>
         <div class="gc-hero-actions"><button type="button" class="gc-btn gc-btn-primary gc-hero-primary" id="homeSearch" aria-haspopup="dialog">${gi("search")} Choose a daf ${gi("arrow")}</button><button type="button" class="gc-btn gc-btn-outline" id="homeModes">${gi("book")} Study modes</button></div>
-        ${hasLast ? `<a class="gc-continue" href="${hashFor(last.m, last.i, lastN > 1 ? "/s" + lastN : "")}"><span class="gc-continue-icon">${gi("clock")}</span><span><strong>Continue ${label(last.m, last.i)}</strong><small>${lastN > 1 ? `Step ${lastN}` : "Where you left off"}</small></span>${gi("arrow")}</a>`
-          : `<p class="gc-hero-reassurance">${gi("offline")} Free, no ads, no account needed. Works offline.</p>`}
+        ${hasLast ? `<a class="gc-continue" href="${hashFor(last.m, last.i, lastN > 1 ? "/s" + lastN : "")}"><span class="gc-continue-icon">${gi("clock")}</span><span><strong>Continue ${label(last.m, last.i)}</strong><small>${lastN > 1 ? `Step ${lastN}` : "Recent amud"}</small></span>${gi("arrow")}</a>`
+          : `<p class="gc-hero-reassurance">${gi("offline")} Free without an account. Saved pages work offline.</p>`}
       </div>
       <div class="gc-hero-visual"><div class="gc-hero-image-wrap"><img src="img/study-desk.webp" alt="An open volume and reading glasses on a sunlit library desk" width="768" height="512" fetchpriority="high"></div>
         <div class="gc-hero-chip"><span class="gc-chip-icon">${gi("book")}</span><strong>Phrase by phrase</strong></div></div>
@@ -1155,7 +1155,7 @@ function updPager(n, total){ // v4: the thin bottom bar: "5 of 24 · Kind" over 
   const w = $("#stepCounter"); if (!w || !current || !current.analysis) return;
   const el = document.getElementById("s" + n), tn = el && $(".tname", el), k = (el && (el.className.match(/\bt-(\w+)/) || [])[1]) || "mimra";
   const kn = tn && $(".ten", tn), kind = kn ? kn.textContent.trim() : "";
-  w.innerHTML = `<span class="sc-n">${n}</span> of ${total}${kind ? ` <span class="sc-k t-${k}">${kind}</span>` : ""}`;
+  w.innerHTML = `Step <span class="sc-n">${n}</span> of ${total}${kind ? ` <span class="sc-k t-${k}">${kind}</span>` : ""}`;
   ticksSync(n, total);
   const bp = $("#bbPrev"), bn = $("#bbNext"); // v6: back and Next in the bottom bar move one step; Next names the kind of step it goes to
   if (bp) bp.disabled = n <= 1;
@@ -1320,8 +1320,8 @@ function renderDaf(){
       <div class="headbar">
         ${a ? `<button class="ovbtn" id="ovBtn" aria-expanded="${ovOpen()}" aria-controls="ovPanel"><span class="ovl">${ovOpen() ? "Hide overview" : "Show overview"}</span>${chev}</button>` : ""}
         <div class="headactions">
-          <button class="btn ${bm ? "on" : ""}" id="bmBtn" aria-pressed="${bm}" aria-label="${bm ? "Bookmarked" : "Bookmark"}" title="${bm ? "Bookmarked" : "Bookmark"}"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span class="hl">${bm ? "Bookmarked" : "Bookmark"}</span></button>
-          ${a ? `<a class="btn daf-entry" id="dafBtn" href="${hashFor(c.m, c.i, "/daf")}" title="See this amud laid out as a page of Gemara, with Rashi and Tosafot"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9.5 7h5v10h-5z"/></svg><span class="hl">Daf</span></a>` : ""}
+          <button class="btn ${bm ? "on" : ""}" id="bmBtn" aria-pressed="${bm}" aria-label="${bm ? "Remove amud bookmark" : "Bookmark whole amud"}" title="${bm ? "Remove amud bookmark" : "Bookmark whole amud"}"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span class="hl">${bm ? "Bookmarked" : "Bookmark amud"}</span></button>
+          ${a ? `<a class="btn daf-entry" id="dafBtn" aria-label="Daf with commentary, requires 760 by 600 pixels" href="${hashFor(c.m, c.i, "/daf")}" title="Daf requires 760 × 600 pixels. See this amud laid out as a page of Gemara, with Rashi and Tosafot"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9.5 7h5v10h-5z"/></svg><span class="hl">Daf</span></a>` : ""}
           <button class="btn" id="shareBtn" aria-label="Share" title="Share"><svg viewBox="0 0 24 24"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v14"/></svg><span class="hl">Share</span></button>
         </div>
       </div>
@@ -1330,8 +1330,8 @@ function renderDaf(){
       ${a ? `<p class="note-ai">AI-generated, not reviewed by a rav, not for practical halacha: check it against the text and your teacher. <a href="${reportHref(c.m, c.i)}">Report a mistake</a></p>` : ""}
     </section>
     ${!a && !c.noText ? `<div class="notice">${c.cloudErr ? `<b>The breakdown couldn’t be loaded just now.</b>
-        <p>Check your connection and try again. Meanwhile, here is the full text with translation, side by side.</p>` : `<b>Step-by-step breakdown coming soon.</b>
-        <p>This amud is on its way. Meanwhile, here is the full text with translation, side by side.${cloudIds.size ? ` ${cloudIds.size} amudim are fully broken down so far.` : ""}</p>`}
+        <p>Reconnect to load the steps. Sefaria text loads separately.</p><button class="btn" id="retryAmud">Try again</button>` : `<b>Step-by-step breakdown coming soon.</b>
+        <p>This amud is on its way.${cloudIds.size ? ` ${cloudIds.size} amudim are fully broken down so far.` : ""}</p>`}
         <button class="btn" id="libBtn">See broken-down dapim</button>
       </div>` : ""}
     <div id="dafBody">${c.tab === "steps" && a ? stepsBlock(a) : `<div class="loading"><div class="spinner"></div>Loading text from Sefaria…</div>`}</div>
@@ -1339,6 +1339,8 @@ function renderDaf(){
   // sidebar (desktop) mirrors the flow
   $("#sidebar").innerHTML = a && c.tab === "steps" ? flowHtml(a.steps) : "";
   wireDaf();
+  const retry = $("#retryAmud");
+  if (retry) retry.onclick = () => { current = null; route(); };
   if (c.tab === "text" || !a) renderText();
   const p = neighbor(c.m, c.i, -1), n = neighbor(c.m, c.i, 1);
   $("#endnav").innerHTML = `${p ? `<a class="de-p" href="${hashFor(p.m, p.i)}">← ${label(p.m, p.i)}</a>` : ""}${n ? `<a class="de-n" href="${hashFor(n.m, n.i)}">${label(n.m, n.i)} →</a>` : ""}`;
@@ -1408,9 +1410,9 @@ async function renderText(){
     html = `<div class="segs">${Array.from({ length: n }, (_, k) => `<div class="seg${segMishClass(k)}"><div class="he" lang="he">${sanitize(t.he[k]||"", true)}</div><div class="en">${sanitize(t.en[k]||"", false)}</div></div>`).join("")}</div>
       <p class="src">Text: ${esc(t.heVersion || "Sefaria")}. Translation: ${esc(t.version || "Sefaria")}. Bold words are the literal translation; the rest is explanation. From <a href="https://www.sefaria.org/${c.m}.${dafOf(c.i).daf}${dafOf(c.i).amud}" target="_blank" rel="noopener">Sefaria</a>.</p>`;
   } catch (e) {
-    html = `<div class="notice"><b>Couldn’t load the text.</b><p>${navigator.onLine ? "Sefaria didn’t answer. Try again in a moment." : "You’re offline, and this amud isn’t saved on this device yet."}</p><button class="btn" id="retryText">Try again</button></div>`;
+    html = `<div class="notice"><b>Couldn’t load the text.</b><p>${navigator.onLine ? "Sefaria didn’t answer. Try again in a moment." : "You’re offline, and this amud isn’t saved on this device yet."}</p>${c.cloudErr ? "" : `<button class="btn" id="retryText">Try again</button>`}</div>`;
   }
-  const body = $("#dafBody"); if (!body || !current || current.id !== id) return;
+  const body = $("#dafBody"); if (!body || current !== c) return;
   if (current.tab === "text" || !current.analysis) { body.innerHTML = html; const r = $("#retryText"); if (r) r.onclick = () => { body.innerHTML = `<div class="loading"><div class="spinner"></div></div>`; renderText(); }; }
 }
 function wirePerek(){
@@ -1421,7 +1423,16 @@ function wireDaf(){
   const c = current;
   wirePerek();
   rtPaint(c); // Rashi and Tosfos buttons under each step (they appear once Sefaria answers)
-  $("#bmBtn").onclick = () => { let b = bookmarks(); b = b.includes(c.id) ? b.filter(x => x !== c.id) : [c.id, ...b]; saveJSON(LS.bookmarks, b); toast(b.includes(c.id) ? "Bookmarked" : "Bookmark removed"); renderDaf(); };
+  $("#bmBtn").onclick = ({ currentTarget: button }) => {
+    const ids = bookmarks(), saved = !ids.includes(c.id);
+    saveJSON(LS.bookmarks, saved ? [c.id, ...ids] : ids.filter(id => id !== c.id));
+    button.classList.toggle("on", saved);
+    button.setAttribute("aria-pressed", String(saved));
+    button.title = saved ? "Remove amud bookmark" : "Bookmark whole amud";
+    button.setAttribute("aria-label", button.title);
+    $(".hl", button).textContent = saved ? "Bookmarked" : "Bookmark amud";
+    toast(saved ? "Amud saved · reopens at your recent place" : "Amud bookmark removed");
+  };
   $("#shareBtn").onclick = async () => { const { daf, amud } = dafOf(c.i), sn = c.tab === "steps" && +(($(".step.cur") || {}).dataset?.n || 0), url = sn > 1 ? `https://gemaraclarity.org/${hashFor(c.m, c.i, "/s" + sn)}` : `https://gemaraclarity.org/${c.m.toLowerCase().replace(/_/g, "-")}/${daf}${amud}/`; /* Nov 5 2026: share the daf's own page, whose link preview shows the daf; past step 1, the app's own link to that step (review #65: Share keeps the step) */ try { if (navigator.share) await navigator.share({ title: `${label(c.m, c.i)} · Gemara Clarity`, url }); else { await navigator.clipboard.writeText(url); toast("Link copied"); } } catch {} };
   // v4 (Oct 29 2026): print-to-PDF removed at David's request
   $$("[data-tab]").forEach(b => b.onclick = () => { c.tab = b.dataset.tab; renderDaf(); });
@@ -1528,7 +1539,7 @@ window.addEventListener("scroll", () => {
 const AM_VER = "3.7.0", AM_SKEY = "gc-am3-settings";
 let amMounted = null, amModP = null, amGlossP = null, pendingJump = null;
 const amPrefs = () => { try { return Object.assign({ bare: false }, JSON.parse(localStorage.getItem(AM_SKEY) || "{}")); } catch { return { bare: false }; } };
-function amModule(){ return amModP || (amModP = import(`./ameilus/ui.js?v=${AM_VER}-help-daf`).catch(e => { amModP = null; throw e; })); }
+function amModule(){ return amModP || (amModP = import(`./ameilus/ui.js?v=${AM_VER}-help-reading`).catch(e => { amModP = null; throw e; })); }
 function amGloss(){
   return amGlossP || (amGlossP = fetch(`data/glossary.json?v=${AM_VER}`).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
     .then(g => (g && g.entries) || {}).catch(e => { console.warn("glossary unavailable", e); amGlossP = null; return {}; }));
@@ -1661,6 +1672,7 @@ async function renderAmeilus(m, i){
     amMounted = mod.mountAmeilus(view, {
       id, data: a, gloss, settings: { bare: !!amPrefs().bare, guess: !!amPrefs().guess }, label: label(m, i), heLabel: heLabel(m, i), modeBar: modeBarHtml(m, i, "ameilus"),
       dafHref: hashFor(m, i, "/daf/plain"), // Dec 3 2026: the amud as a printed page, uncoloured (hidden on phones, like the Daf button in Sugya Flow)
+      prevLabel: p && label(p.m, p.i), nextLabel: n && label(n.m, n.i),
       prevHref: p ? hashFor(p.m, p.i, "/ameilus") : null, nextHref: n ? hashFor(n.m, n.i, "/ameilus") : null,
       shiurHref: k => hashFor(m, i, k ? "/s" + k : ""),
       vocalize: t => vocApply(t, vocFor(a), vocGloss || gloss), // explanations of finished passages get the same borrowed vowels as Shiur (always on: they are answers already shown)
@@ -1680,7 +1692,7 @@ function amSettingsSection(body){
   const bare = !!amPrefs().bare, guess = !!amPrefs().guess;
   body.insertAdjacentHTML("afterbegin", `<section class="am-set">
     <h3 style="margin:4px 0 4px;font-size:16px">Ameilus</h3>
-    <label class="setrow"><span class="lbl"><b>Bare mode</b><span>Just the daf and the marker: no hints, no checks</span></span><span class="switch"><input type="checkbox" id="amBare" ${bare ? "checked" : ""}><span></span></span></label>
+    <label class="setrow"><span class="lbl"><b>Bare mode</b><span>Mark your own breaks without hints or checks. Bare marks stay separate on this device.</span></span><span class="switch"><input type="checkbox" id="amBare" ${bare ? "checked" : ""}><span></span></span></label>
     <label class="setrow"><span class="lbl"><b>Guess the kind first</b><span>Before our reading, guess what kind of move each passage makes, in two taps. Skip any time. Not shown in Bare mode.</span></span><span class="switch"><input type="checkbox" id="amGuess" ${guess ? "checked" : ""}><span></span></span></label>
     <a class="setrow mw-setlink" href="#/words" id="amWordsLink"><span class="lbl"><b>My words${mwCount() ? ` (${mwCount()})` : ""}</b><span>Your saved words and flashcards have their own page now.</span></span><span class="mw-chev" aria-hidden="true">›</span></a>
     <p class="small" style="margin:10px 0 18px">How it works: ${esc(AMW.settingsHow)}</p>
@@ -2092,7 +2104,7 @@ async function renderDafView(m, i, plain){
       <div class="runhead"><span class="rh-m he" lang="he">${masInfo(m)[1]}</span><div id="perekSlot">${perekLineHtml(m, i)}</div><span class="rh-d he" lang="he">${heShort(i)}</span></div>
       <div class="refline"><span class="he" lang="he">${heLabel(m, i)}</span><h1>${esc(label(m, i))}</h1></div>`;
   if (!dafFits()) {
-    $("#view").innerHTML = `${head}</section><div class="notice dafv-narrow"><b>The Daf page needs a wider screen</b><p>It lays the amud out like a printed page of Gemara, with Rashi and Tosafot around it, and that doesn’t fit on a phone. Open it on a computer or tablet, or learn this amud step by step here.</p><a class="btn" href="${hashFor(m, i, plain ? "/ameilus" : "/steps")}">${plain ? "Back to Ameilus" : "Open in Sugya Flow"}</a></div>`;
+    $("#view").innerHTML = `${head}</section><div class="notice dafv-narrow"><b>Daf needs a window at least 760 × 600 pixels</b><p>It lays the amud out like a printed page of Gemara, with Rashi and Tosafot around it, and that doesn’t fit on a phone. Open it on a computer or tablet, or learn this amud step by step here.</p><a class="btn" href="${hashFor(m, i, plain ? "/ameilus" : "/steps")}">${plain ? "Back to Ameilus" : "Open in Sugya Flow"}</a></div>`;
     return;
   }
   const back = (to, k) => hashFor(to.m, to.i, plain ? "/daf/plain" : k);
@@ -2220,7 +2232,7 @@ document.addEventListener("click", e => {
 const DISC_KEY = "gc-disclaimer";
 const DISC = {
   title: "Before you start",
-  body: "Everything in Gemara Clarity — translations, explanations and step breakdowns — is generated by AI. It has no haskama and has not been reviewed by a rav. It can contain mistakes, and it is not for practical halacha. If you spot a mistake, tap “Report a mistake” on the amud or on any step.",
+  body: "The study guide uses AI-generated steps, phrase translations and explanations. The full Gemara text and its published translation come from Sefaria. The study guide has no haskama and has not been reviewed by a rav. It can contain mistakes, and it is not for practical halacha. If you spot a mistake, tap “Report a mistake” on the amud or on any step.",
   ok: "I understand"
 };
 let discOpen = false, discWaiters = [];
@@ -2459,7 +2471,7 @@ registerHelp({ id:"reading", group:"On the daf", order:2, icon:"lines", where:["
     "**Rashi** and **Tosfos**, under the Aramaic, open their comments on that step: the Hebrew, with the English wherever Sefaria has a translation. The number shows how many there are.",
     "When a step quotes a pasuk, tap the reference to read the whole verse.",
     "See something wrong? **Report a mistake**, under the step, starts an email to us with the daf and the step filled in.",
-    "At the bottom of the screen, **Next** takes you on to the following step and says what kind of step it is; the round arrow beside it goes back one. Tap “1 of 14” between them to list all the steps, so you can see how the sugya fits together and jump to any step.",
+    "Use **Next** to move forward and the left arrow to go back. Tap the counter between them to see all the steps or jump to one. It shows your place in the full amud, even when a Classic ends earlier.",
     "Want to test yourself? In Menu › Settings, turn off the **English translation** or the **Vowels (nikud)**. You can also turn **Phrase notes** off, turn **Logic details** on, or **Open every explanation** so you never need to tap Explain."],
   labels:["Explain", "More detail", "Show overview", "Rashi", "Tosfos", "Next", "Report a mistake"], action: helpGo.settings });
 registerHelp({ id:"daf", group:"On the daf", order:3, icon:"lines", where:["flow","ameilus"], added:"2026-12-03",
@@ -2469,11 +2481,11 @@ registerHelp({ id:"daf", group:"On the daf", order:3, icon:"lines", where:["flow
     "On a wide screen, **Side by side** puts the step you are on next to the daf: its kind, title, summary, and the Aramaic with English. Then a tap on the daf shows that step beside it, and **Open in Sugya Flow** takes you there. Drag the bar between them to make the step wider or the daf bigger (double-click it to reset). Your choices are remembered on this device.",
     "**Full screen** clears everything else away: only the daf (and the step beside it, in Side by side) and one slim bar, with the daf as large as the screen allows. Press **Exit full screen** or Esc to come back.",
     "In Ameilus, **Daf** at the top shows the same page with nothing coloured or marked, so it gives nothing away; **Back to Ameilus** returns you to your marking.",
-    "The lines, and where Rashi and Tosafot begin and end, won’t match the printed daf exactly. The Daf page isn’t shown on phones: the screen is too narrow for it."],
+    "The lines, and where Rashi and Tosafot begin and end, won’t match the printed daf exactly. Daf needs a window at least 760 pixels wide and 600 pixels tall. On smaller screens you can keep learning in Sugya Flow or Ameilus."],
   labels:["Daf", "Sugya Flow", "Side by side", "Open in Sugya Flow", "Back to Ameilus", "Full screen", "Exit full screen"] });
 registerHelp({ id:"saved", group:"Your things", order:1, icon:"bookmark", where:["home","flow"],
   title:"Bookmarks, history and My words", sub:"Find your way back.",
-  body:["Tap **Bookmark** at the bottom of any daf to keep it.",
+  body:["Tap **Bookmark** to save the whole amud. Reopening follows your recent place. Use Share for a link to a particular step.",
     "The home screen lists your bookmarks, the dapim you **Recently learned**, and **My words**.",
     "My words is also in the Menu. It holds the words you saved in Ameilus, with flashcards to practise them.",
     "Sign in from the Menu to have all this on your other devices too."],
@@ -2495,7 +2507,7 @@ registerHelp({ id:"settings", group:"Your things", order:3, icon:"aa", where:["a
   labels:["Menu", "Settings", "Text size", "Continue with Google", "Clear my bookmarks, history and saved data"], action: helpGo.settings });
 registerHelp({ id:"mistake", group:"Your things", order:4, icon:"info", where:["flow","ameilus"],
   title:"Found a mistake?", sub:"The explanations are written by AI. Tell us.",
-  body:["The Aramaic and its English translation come from Sefaria. The steps and explanations were written by AI. No rav has checked them, they can be wrong, and they are not for practical halacha.",
+  body:["Sefaria supplies the full Gemara text and its published translation. AI generated the steps, phrase translations and explanations. No rav has checked them, they can be wrong, and they are not for practical halacha.",
     "If something looks wrong, tap **Report a mistake** at the bottom of the daf, or **Report a mistake in this step** inside Explain. An email opens with the daf and step filled in. Just say what is wrong.",
     "Check anything important against the text, and with your teacher."],
   labels:["Report a mistake", "Report a mistake in this step", "About this content (AI disclaimer)"],
