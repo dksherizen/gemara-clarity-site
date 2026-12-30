@@ -57,7 +57,8 @@ export function mountAmeilus(root, ctx){
   const steps = data.steps || [];
   const tokens = C.tokenize(steps), kinds = C.breakKinds(tokens), ranges = C.stepRanges(tokens, steps.length);
   const tree = C.mapTree(steps);
-  const KEY = "gc-am3:" + id;
+  const bare = !!settings.bare;
+  const KEY = (bare ? "gc-bare:" : "gc-am3:") + id;
   const blank = () => ({ pos: 0, cuts: [], done: {}, used: {}, tries: 0, open: null });
   let st; try { st = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "null") || {}); } catch { st = blank(); }
   if (!st.used || typeof st.used !== "object") st.used = {};
@@ -67,7 +68,7 @@ export function mountAmeilus(root, ctx){
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ pos: st.pos, cuts: st.cuts, done: st.done, used: st.used, tries: st.tries, open: card ? { at: card.at, steps: card.steps, shown: !!card.shown, fb: card.fb || null, fbKind: card.fb ? card.fbKind : null } : null })); } catch {} }; // open: the explanation in the panel, so a reload shows it again (v99p)
   { const o = st.open; if (o && Number.isInteger(o.at) && o.at >= 0 && o.at < st.pos && o.at < tokens.length && Array.isArray(o.steps) && o.steps.every(s => Number.isInteger(s) && steps[s] && st.done[s]) && (st.cuts.includes(o.at) || o.steps.some(s => ranges[s].end === o.at)) && (o.fb == null || (typeof o.fb === "string" && /^[a-z]+$/.test(String(o.fbKind))))) card = { at: o.at, steps: o.steps.slice(), shown: !!o.shown, fb: o.fb || null, fbKind: o.fb ? o.fbKind : undefined, check: null, checked: false }; } // a saved record without a valid open field opens nothing
   const curStep = () => st.pos < tokens.length ? tokens[st.pos].s : -1;
-  const bare = !!settings.bare;
+
   const guessOn = !!settings.guess && !bare; // Guess the kind first: only when switched on in Aa, and not in Bare mode (no checks there)
   // explanation prose of a finished/revealed passage: its Hebrew words borrow the amud's vowels (the host's nikud-borrowing renderer, display only, Oct 15 2026). The unsolved Gemara text never goes through here.
   const voc = s => typeof ctx.vocalizeHelp === "function" ? ctx.vocalizeHelp(String(s == null ? "" : s)) : String(s == null ? "" : s); // N1: word-help lines and the signal hint get vowels
@@ -82,12 +83,13 @@ export function mountAmeilus(root, ctx){
   // (#amDafWrap), and the explanation (and the finish card) sit in their own scrolling panel (#amExp): beside the amud on wide
   // screens (left, where the Hebrew lines end; above the map at 1100px+), a bottom sheet above the controls on phones.
   root.innerHTML = `
-    <div class="am" data-am>
+    <div class="am${bare ? " am-bare" : ""}" data-am>
       <div class="am-main">
         <div class="am-head">
           <div><h1 class="am-title"><span class="am-entitle">${esc(label)}</span> <span class="he am-hetitle" lang="he">${esc(heLabel)}</span></h1>
           <div class="am-sub" id="amSub"></div></div>
-          <div class="am-headnav">${ctx.dafHref ? `<a class="btn daf-entry am-dafbtn" href="${ctx.dafHref}" title="See this amud as a printed page, with Rashi and Tosafot (nothing coloured)">Daf</a>` : ""}${ctx.prevHref ? `<a class="iconbtn" href="${ctx.prevHref}" aria-label="Previous amud" title="Previous amud">‹</a>` : ""}${ctx.nextHref ? `<a class="iconbtn" href="${ctx.nextHref}" aria-label="Next amud" title="Next amud">›</a>` : ""}</div>
+          <button type="button" class="btn am-tools" aria-expanded="false">Study tools</button>
+          <div class="am-headnav">${ctx.dafHref ? `<a class="btn daf-entry am-dafbtn" href="${ctx.dafHref}" title="Daf requires 760 × 600 pixels. See this amud as a printed page, with Rashi and Tosafot (nothing coloured)">Daf</a>` : ""}${ctx.prevHref ? `<a class="iconbtn" href="${ctx.prevHref}" aria-label="Previous amud · ${esc(ctx.prevLabel)}" title="Previous amud · ${esc(ctx.prevLabel)}">‹</a>` : ""}${ctx.nextHref ? `<a class="iconbtn" href="${ctx.nextHref}" aria-label="Next amud · ${esc(ctx.nextLabel)}" title="Next amud · ${esc(ctx.nextLabel)}">›</a>` : ""}</div>
         </div>
         ${ctx.modeBar || ""}
         <div class="am-tip" id="amTip" hidden></div>
@@ -111,6 +113,12 @@ export function mountAmeilus(root, ctx){
     <div class="am-bar" id="amBar" role="toolbar" aria-label="Ameilus controls"></div>`;
   const $ = s => root.querySelector(s);
   const daf = $("#amDaf"), bar = $("#amBar"), mapEl = $("#amMap"), live = $("#amLive");
+  const tools = $(".am-tools");
+  tools.onclick = () => {
+    const open = tools.getAttribute("aria-expanded") !== "true";
+    tools.setAttribute("aria-expanded", String(open));
+    if (!open) keepUnreadInView();
+  };
   const amEl = $(".am"), dafBox = $("#amDafWrap"), exp = $("#amExp"), expBody = $("#amExpBody"), expH = $("#amExpH");
   let shownCard = null, expTall = false, finHidden = false; // shownCard: what the panel showed last (a new passage resets the panel to its top)
   const smooth = () => !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -133,6 +141,7 @@ export function mountAmeilus(root, ctx){
   const closeWord = () => { sheet.hidden = true; document.body.classList.remove("am-word-open"); };
 
   function wordHelp(i){
+    if (bare) return;
     const t = tokens[i], s = steps[t.s], stepDone = !!st.done[t.s] || i < st.pos && st.done[t.s];
     const showV = i < st.pos || (show.vowels && !bare) || vowelWord.has(i);
     const w = bareRaw(t.raw);
@@ -185,10 +194,10 @@ export function mountAmeilus(root, ctx){
   // ---------- rendering ----------
   function tokenHTML(t, i, cs){
     const done = i < st.pos;
-    const txt = C.wordView(t, i, { pos: st.pos, vowels: show.vowels, punct: show.punct, bare, vowelWord }).text;
+    const txt = C.wordView(t, i, { pos: bare ? 0 : st.pos, vowels: show.vowels, punct: show.punct, bare, vowelWord }).text;
     const sel = mark != null && i >= st.pos && i <= mark;
     const ge = coach === 1 && !done ? ranges[cs].end : -1, guide = ge >= 0 && i <= ge;
-    const cls = ["w", guide ? "guide" : "", i === ge ? "guide-end" : "",done ? (guessHides(t.s) ? "done" : "done k-" + (C.KIND_CLASS[steps[t.s].hebrewStepName] || "mimra")) : "", sel ? "sel" : "", i === mark ? "mark" : "",
+    const cls = ["w", guide ? "guide" : "", i === ge ? "guide-end" : "",done && !bare ? (guessHides(t.s) ? "done" : "done k-" + (C.KIND_CLASS[steps[t.s].hebrewStepName] || "mimra")) : "", sel ? "sel" : "", i === mark ? "mark" : "",
       (st.sig && st.sig.i === i) ? "sig" : "", i === st.pos && mark == null && i > 0 ? "next" : ""].filter(Boolean).join(" ");
     return `<span class="${cls}" data-i="${i}" tabindex="${i === (mark != null ? mark : st.pos) ? 0 : -1}">${esc(txt)}</span>`;
   }
@@ -274,7 +283,7 @@ export function mountAmeilus(root, ctx){
     tokens.forEach((t, i) => {
       h += tokenHTML(t, i, cs) + " ";
       if (cutSet.has(i)) {
-        const stepEnd = ranges[t.s].end === i;
+        const stepEnd = !bare && ranges[t.s].end === i;
         h += `<span class="cut ${stepEnd ? "cut-step" : "cut-inner"}" aria-hidden="true"></span>`;
         if (card && card.at === i) h += `<span class="cut-here" aria-hidden="true"></span>`; // where the passage in the panel ends
       }
@@ -284,7 +293,7 @@ export function mountAmeilus(root, ctx){
   }
   // the explanation panel: the card of the passage just finished (or reopened), or the finish card at the end of the amud
   function renderExp(){
-    const fin = st.pos >= tokens.length && !finHidden;
+    const fin = !bare && st.pos >= tokens.length && !finHidden;
     const key = card || (fin ? "finish" : null);
     const html = (card ? cardHTML() : "") + (fin ? finishHTML() : ""); // the last passage's explanation, then "Next amud"
     // empty: phones hide the panel; wide screens keep the column (so the amud never changes width) with a quiet line in it
@@ -311,7 +320,9 @@ export function mountAmeilus(root, ctx){
   });
   function renderSub(){
     const done = Object.keys(st.done).length;
-    $("#amSub").textContent = st.pos >= tokens.length ? AMW.allDone(steps.length) : AMW.count(done, steps.length);
+    const own = C.ownCount(st.done);
+    $("#amSub").textContent = bare ? `Bare · ${st.cuts.length} mark${st.cuts.length === 1 ? "" : "s"}`
+      : AMW.count(done, steps.length) + (done ? ` · ${own} independent · ${done - own} revealed` : "");
     ctx.onProgress && ctx.onProgress(st.pos / Math.max(1, tokens.length), done, steps.length);
   }
   function renderBar(){
@@ -322,15 +333,15 @@ export function mountAmeilus(root, ctx){
     const tog = (k, label) => `<button class="hb hb-t ${show[k] ? "on" : ""}" data-act="toggle" data-k="${k}" aria-pressed="${!!show[k]}" title="${label} on the whole amud (on/off)"><span class="hb-l">${label}</span></button>`;
     // Round 2 (Oct 15 2026): the idle bar is one row (Hints · Word help · ↺); the four hints open from "Hints" in a panel above it
     const nOn = bare ? 0 : (show.vowels ? 1 : 0) + (show.punct ? 1 : 0);
-    const panel = hintsOpen && !resetOpen ? `<div class="am-hints am-hintpanel${bare ? " am-hints-bare" : ""}" id="amHintPanel" role="group" aria-label="Hints: use any, in any order">
-        ${bare ? "" : tog("vowels", "Gemara vowels") + tog("punct", "Punctuation")}
-        ${bare ? "" : `<button class="hb hb-t" data-act="signal" title="Point out a signal word and what it means"><span class="hb-l">Signal word</span></button>`}
-        ${bare ? "" : `<button class="hb hb-t" data-act="head" title="The first phrase, with its English when it fits"${C.headOff(tokens, ranges, st.pos) ? ` disabled style="opacity:.35;cursor:default"` : ""}><span class="hb-l">Head start</span></button>`}
+    const panel = !bare && hintsOpen && !resetOpen ? `<div class="am-hints am-hintpanel" id="amHintPanel" role="group" aria-label="Hints: use any, in any order">
+        ${tog("vowels", "Gemara vowels") + tog("punct", "Punctuation")}
+        <button class="hb hb-t" data-act="signal" title="Point out a signal word and what it means"><span class="hb-l">Signal word</span></button>
+        <button class="hb hb-t" data-act="head" title="The first phrase, with its English when it fits"${C.headOff(tokens, ranges, st.pos) ? ` disabled style="opacity:.35;cursor:default"` : ""}><span class="hb-l">Head start</span></button>
         <button class="hb hb-w" data-act="reveal" title="${esc(AMW.revealTitle)}"><span class="hb-l">Show where it ends</span></button>
       </div>` : "";
     const row = resetOpen ? resetHTML(false) : `<div class="am-hints am-row" role="group" aria-label="Help">
-        <button class="hb hb-h${hintsOpen ? " open" : ""}" data-act="hints" aria-expanded="${hintsOpen}" aria-controls="amHintPanel" title="Vowels, Punctuation, Signal word, Show where it ends"><span class="hb-l">Hints</span>${nOn ? `<span class="hb-n">${nOn} on</span>` : ""}<span class="hb-car" aria-hidden="true">${hintsOpen ? "▾" : "▴"}</span></button>
-        <button class="hb hb-m ${wordMode ? "on" : ""}" data-act="wordmode" aria-pressed="${wordMode}" title="Word help: tap any word for its meaning (or long-press a word)"><span class="hb-l">Word help</span></button>
+        ${bare ? "" : `<button class="hb hb-h${hintsOpen ? " open" : ""}" data-act="hints" aria-expanded="${hintsOpen}" aria-controls="amHintPanel" title="Vowels, Punctuation, Signal word, Show where it ends"><span class="hb-l">Hints</span>${nOn ? `<span class="hb-n">${nOn} on</span>` : ""}<span class="hb-car" aria-hidden="true">${hintsOpen ? "▾" : "▴"}</span></button>
+        <button class="hb hb-m ${wordMode ? "on" : ""}" data-act="wordmode" aria-pressed="${wordMode}" title="Word help: tap any word for its meaning (or long-press a word)"><span class="hb-l">Word help</span></button>`}
         <button class="hb ic" data-act="reset" aria-expanded="false" aria-label="${esc(AMW.resetAria)}" title="${esc(AMW.resetAria)}">↺</button>
       </div>`;
     // the nudge arrows follow the Hebrew: the row runs right-to-left, so "one word back" sits on the right pointing right (›) and "one word on" sits on the left pointing left (‹), the way the marker moves
@@ -351,6 +362,7 @@ export function mountAmeilus(root, ctx){
   }
   const STAG_EN = { unresolved: "Unresolved", story: "Story", "end-marker": "End marker" }, STAG_ORDER = ["unresolved", "story", "end-marker"]; // markers (v99u): the optional step.marks array shows as the same small outlined tags the steps view uses, in the same order, at the start of the node's title line (so they wrap with it)
   function renderMap(){
+    if (bare) { mapEl.textContent = "Bare mode · your own breaks"; return; }
     const cs = curStep();
     let lastPhase = null, rows = "";
     tree.forEach(nd => {
@@ -373,7 +385,9 @@ export function mountAmeilus(root, ctx){
       const s = tokens[i].s; if (st.done[s]) openReading(s); return;
     }
     if (card) { card = null; save(); }
-    mark = i; msg = null; render(); say(`Marker after ${tokens[i].raw}`);
+    tools.setAttribute("aria-expanded", "false");
+    hintsOpen = false; mark = i; msg = null; render(); say(`Marker after ${tokens[i].raw}`);
+    keepUnreadInView();
     if (fromKey) { const el = daf.querySelector(`[data-i="${i}"]`); el && el.focus({ preventScroll: true }); }
   }
   function openReading(s){
@@ -383,6 +397,16 @@ export function mountAmeilus(root, ctx){
   }
   function commit(viaReveal){
     const cs = curStep(); if (cs < 0) return;
+    if (bare) {
+      // Store only the learner’s boundaries. Never compare with the guide.
+      if (viaReveal || mark == null) return;
+      st.cuts.push(mark);
+      st.pos = mark + 1;
+      mark = null;
+      save(); render(); keepUnreadInView();
+      say("Break saved");
+      return;
+    }
     const m = viaReveal ? ranges[cs].end : mark;
     const ev = C.evaluateMark(tokens, kinds, ranges, st.pos, m);
     if (!ev.ok) { st.tries++; msg = { k: "try", text: ev.text }; save(); render(); say(ev.text); return; }
@@ -418,7 +442,7 @@ export function mountAmeilus(root, ctx){
     msg = { k: "hint", head: h, text: C.headLine(h) };
     render(); say(msg.text);
   }
-  function reveal(){ if (curStep() >= 0) { hintsOpen = false; commit(true); } }
+  function reveal(){ if (!bare && curStep() >= 0) { hintsOpen = false; commit(true); } }
   function restart(){ try { localStorage.removeItem(KEY); } catch {} st = blank(); card = null; finHidden = false; mark = null; msg = null; resetOpen = false; vowelWord = new Set(); save(); render(); dafBox.scrollTop = 0; say("Starting the amud over."); }
   function restartAsk(){
     const ok = (typeof window.confirm !== "function") || window.confirm(`Start ${label} over? This clears your marks for this amud on this device.`);
@@ -426,6 +450,12 @@ export function mountAmeilus(root, ctx){
   }
   function redoPiece(){
     const cs = curStep(); if (cs < 0) return;
+    if (bare) {
+      st.cuts.pop();
+      st.pos = st.cuts.length ? st.cuts.at(-1) + 1 : 0;
+      mark = null; resetOpen = false; save(); render(); keepUnreadInView();
+      return;
+    }
     st = C.resetPiece(st, ranges); st.sig = null; delete st.used[cs];
     card = null; mark = null; msg = { k: "hint", text: AMW.redoDone }; resetOpen = false;
     save(); render(); say(msg.text);
@@ -447,7 +477,7 @@ export function mountAmeilus(root, ctx){
     if (a === "resetamud") restartAsk();
     if (a === "nudge" && mark != null) { const d = +b.dataset.d; const n = Math.min(tokens.length - 1, Math.max(st.pos, mark + d)); setMark(n); }
     if (a === "wordmode") { wordMode = !wordMode; renderBar(); }
-    if (a === "hints") { hintsOpen = !hintsOpen; renderBar(); const f = bar.querySelector(hintsOpen ? "#amHintPanel .hb" : "[data-act=hints]"); f && f.focus({ preventScroll: true }); if (hintsOpen) keepUnreadInView(); }
+    if (a === "hints") { hintsOpen = !hintsOpen; renderBar(); const f = bar.querySelector(hintsOpen ? "#amHintPanel .hb" : "[data-act=hints]"); f && f.focus({ preventScroll: true }); keepUnreadInView(); }
   });
   expBody.addEventListener("click", e => { // the card's own buttons live in the panel now
     const b = e.target.closest("[data-act],[data-opt],[data-gfam],[data-gkind]"); // data-gfam / data-gkind: Guess the kind first
@@ -491,6 +521,11 @@ export function mountAmeilus(root, ctx){
   const onKey = e => {
     if (!root.isConnected) { document.removeEventListener("keydown", onKey); return; }
     if (e.target.closest && e.target.closest("input,textarea,select")) return;
+    if (e.key === "Escape" && hintsOpen && root.contains(e.target)) {
+      hintsOpen = false; renderBar();
+      bar.querySelector('[data-act="hints"]')?.focus();
+      return;
+    }
     if (e.key === "Escape") { closeWord(); if (!tipEl.hidden) closeWalk(); }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase();
@@ -521,6 +556,7 @@ export function mountAmeilus(root, ctx){
     </div>`;
   }
   function openWalk(focus){
+    if (bare) { say("Turn off Bare mode to use the guided walkthrough."); return; }
     tipEl.innerHTML = walkHTML(); tipEl.hidden = false; document.body.classList.add("am-walk-open");
     const h = tipEl.querySelector(focus ? "#amWalkH" : "[data-walk=start]"); h && h.focus({ preventScroll: true });
   }
@@ -569,10 +605,11 @@ export function mountAmeilus(root, ctx){
       "Say the passage in your own words. Then tap **Show our reading** to check yourself.",
       "Go on to the next passage the same way."],
     body:["New to it? **Replay the walkthrough** below and tap **Start**: the app does the passage you're on with you. It shades the passage and boxes its last word, then you try the next one yourself.",
+      "On a short screen, open **Study tools** to change the text size, switch modes or move to another amud. Tap again to return to the passage.",
       "Stuck? **Hints** can add the vowels or the punctuation, or show the word that signals what is coming. **Show where it ends** gives the answer, but then that passage doesn’t count as done on your own.",
       "Long-press (or right-click) any word to see what it means. **Add to My words** keeps it for flashcards.",
       "The **Sugya map** button at the top shows how the passages hang together. It fills in as you go.",
-      "In Menu › Settings, while you are in Ameilus: **Bare mode** takes the hints away, and **Guess the kind first** asks what kind of step each passage is before showing you."],
-    labels:["Ends here ✓", "Show our reading", "Start", "Hints", "Show where it ends", "Add to My words", "Sugya map", "Bare mode", "Guess the kind first"],
+      "In Menu › Settings, **Bare mode** lets you mark your own breaks without hints or checks. Your marks stay on this device. Turn it off to return to your usual progress and use **Guess the kind first** to identify each passage before seeing our reading."],
+    labels:["Study tools", "Ends here ✓", "Show our reading", "Start", "Hints", "Show where it ends", "Add to My words", "Sugya map", "Bare mode", "Guess the kind first"],
     action:{ label:"Replay the walkthrough", run: c => { if (c && c.am && c.am.openWalk) { c.close(); c.am.openWalk(); return; } try { localStorage.removeItem(WALK_KEY); } catch {} return "It will open the next time you start Ameilus on a daf."; } } });
 }

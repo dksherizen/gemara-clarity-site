@@ -2808,3 +2808,114 @@ body.daf-side .dafv-panel{display:block;order:1;position:sticky;top:72px;max-hei
 .dp-more{margin:10px 0 0;font-size:15px}
 .dp-more summary{cursor:pointer;font-weight:600}
 .dp-open{margin-top:12px}
+
+/* Reading room. Use the same paper and ink across both generations of controls. */
+html {
+  --L-bg:#f6f3eb; --L-surface:#fffefa; --L-side:#fffefa; --L-bar:#fffefa;
+  --L-ink:#202e2a; --L-ink-2:#374d46; --L-muted:#54625c; --L-rule:#dedbd0;
+  --L-soft:#e5eee8; --L-accent:#155b4c; --L-on-bar:var(--L-ink);
+  --L-bar-rule:var(--L-rule); --L-bar-chip:var(--L-soft); --L-brand:var(--L-ink);
+  --gc-ink:var(--L-ink); --gc-accent:var(--L-accent); --gc-accent-hover:#103e36;
+  --gc-teal:#286654; --gc-link:#165a49; --gc-line:var(--L-rule);
+  --gc-tint:var(--L-bg); --gc-slate:var(--L-muted);
+  --book:"Spectral","Frank Ruhl Libre",Georgia,serif;
+}
+html body.theme-light {
+  --bg:var(--L-bg); --panel:var(--L-surface); --raise:var(--panel);
+  --ink:var(--L-ink); --text:var(--L-ink-2); --accent:var(--L-accent);
+  --rule:var(--L-rule); --border:var(--rule); --muted:var(--L-muted);
+}
+html body :focus-visible { outline:3px solid #9b521c; outline-offset:2px }
+html body .topbar { border-bottom:1px solid var(--L-rule); box-shadow:none }
+html body .topbar #settingsBtn.pf { background:transparent; border-color:transparent }
+html body .gc-site, html body .gc-notice { background:var(--L-bg) }
+html body .gc-notice { border-bottom:1px solid var(--L-rule) }
+html body .gc-site :is(h1,h2),html body .disc-h,html body .am-title,
+html body .dafhead .refline h1,html body.onestep .step.cur .sbody > .stitle {
+  font-family:var(--book); font-weight:600; letter-spacing:-.025em; line-height:1.16;
+}
+html body .gc-hero h1 { font-size:clamp(2.5rem,6.1vw,5.35rem); margin-block:12px 18px }
+html body .gc-hero h1 span,html body .gc-eyebrow { color:#885027 }
+html body .gc-hero-visual::before { transform:none; inset:10px -8px -9px 12px; border:1px solid #b4925e; background:none; border-radius:4px }
+html body .gc-hero-image-wrap { border-radius:4px; box-shadow:0 14px 28px #49382115 }
+html body .gc-hero-chip { display:none }
+html body .gc-hero { padding-block:clamp(32px,6vh,74px) clamp(46px,8vh,90px) }
+html body .gc-btn,html body .bb-step,html body .am-bar .hb { border-radius:7px }
+html body .gc-continue { border-inline-start:3px solid #a27643; border-radius:4px }
+html body.onestep .step.cur { background:var(--L-surface); border-radius:10px; box-shadow:0 6px 26px #49382109 }
+html body.onestep .step.cur .sbody > .stitle { max-width:34em; padding-bottom:6px }
+html body.onestep .step.cur .ph { background:var(--L-surface); border-color:var(--L-rule) }
+html body.onestep .step.cur .ph:nth-child(even) { background:#f8f6ef }
+html body.onestep .step.cur .ph .pa { color:var(--L-ink); font-family:"Frank Ruhl Libre",serif; line-height:1.75; direction:rtl }
+html body.onestep .step.cur .ph .pe { color:var(--L-ink-2); font:400 clamp(18px,calc(20px * var(--scale)),34px)/1.52 var(--book); unicode-bidi:isolate }
+html body.onestep .step.cur .ph:hover { background:var(--L-soft) }
+html body.onestep .step.cur .sbody > .classic-mark.end { margin:6px 14px 12px; padding:10px 12px; border-left:3px solid #936435; background:#f6eddc; color:#573919 }
+html body .modebar .mb-o { background:transparent; box-shadow:none; border-radius:0; border:0; border-bottom:2px solid transparent }
+html body .modebar .mb-o.on,html body .modebar .mb-o[aria-current] { border-bottom-color:var(--L-accent); color:var(--L-accent) }
+html body .progress > div,html body .bottombar .sbar-line > span { background:var(--L-accent) }
+html body .am-bar { background:var(--L-surface) }
+html.am-shell body .am-dafwrap { background:var(--L-surface); border-radius:6px }
+html.am-shell body .am-headnav .iconbtn { min-width:40px; height:44px }
+html body .am-daf .w.mark { background:var(--L-accent); color:white }
+@media(min-width:760px){
+  html body.onestep .step.cur .ph .pe { border-inline-end:1px solid var(--L-rule); direction:ltr }
+}
+@media(max-width:759px),(max-height:599px){
+  html body .headactions .daf-entry,html body .am-headnav .daf-entry { display:inline-flex!important }
+  html body .daf-entry .hl { display:inline }
+  html body .daf-entry::after { content:"760 × 600+"; font-size:12px; margin-left:4px }
+  html body .am-headnav .daf-entry::after { display:none }
+}
+@media(max-width:430px){
+  html body .am-title .am-hetitle,html body .bottombar .sc-k { display:none }
+  html body .am-headnav .am-dafbtn { padding:5px; margin:0 }
+  html body .am-main .pgsize { margin-top:0 }
+  html body .headbar { flex-wrap:wrap }
+}
+/* Limit the toolbar, including coaching and error messages, independently of text size. */
+html.am-shell body .am-bar { max-height:35dvh; overflow-y:auto; overscroll-behavior:contain }
+html.am-shell body .am-bar .am-hintpanel { display:flex; overflow-x:auto; flex-wrap:nowrap; justify-content:flex-start; max-width:100%; width:fit-content }
+html.am-shell body .am-hintpanel .hb { flex:none; padding-inline:12px }
+@media(max-height:480px){
+  html.am-shell body { --top-h:46px }
+  html.am-shell body .am { padding:3px 8px 0; gap:2px }
+  html.am-shell body .am-main { overflow-y:auto }
+  html.am-shell body .am-dafwrap { min-height:125px; padding:4px 10px }
+  html.am-shell body .am-head .am-title,html.am-shell body .am-msg-idle { display:none }
+  html.am-shell body .am-main .modebar { order:2; margin:0 }
+  html.am-shell body .am-main .pgsize { order:3; margin:0 }
+  html.am-shell body .am-head { margin:0; padding:0 }
+  html.am-shell body .am-bar { padding:2px 6px; max-height:36dvh }
+  html.am-shell body .am-hintpanel { margin-bottom:2px; padding-bottom:1px }
+  html.am-shell body .am-side:has(.am-exp.empty):not(:has(.am-map:not(:empty))) { display:none }
+}
+@media(max-height:480px){
+  html.am-shell body .am-bar:has(.am-hintpanel) { display:flex; align-items:center; gap:6px }
+  html.am-shell body .am-bar:has(.am-hintpanel) .am-row { order:-1; flex:none; margin:0 }
+  html.am-shell body .am-bar:has(.am-hintpanel) .am-row > :not(.hb-h),
+  html.am-shell body .am-bar:has(.am-hintpanel) .am-acts { display:none }
+  html.am-shell body .am-bar .am-hintpanel { margin:0; padding:0; border:none }
+  html.am-shell body .am-bar:has(.am-acts):not(:has(.am-hintpanel)) .am-acts { margin-top:1px }
+  html.am-shell body .am-dafwrap { min-height:0 }
+}
+html.am-shell body .am-tools { display:none }
+@media(min-width:350px) and (max-width:430px) and (min-height:481px){
+  html.am-shell body .am-main .pgsize { margin-top:-51px }
+}
+@media(max-height:480px){
+  html.am-shell body .am-tools { display:inline-flex; min-height:40px; flex:none; padding:4px 10px }
+  html.am-shell body .am-head { align-items:center; flex-wrap:wrap }
+  html.am-shell body .am-main:has(.am-tools[aria-expanded=false]) :is(.modebar,.pgsize,.am-headnav) { display:none }
+  html.am-shell body .am-main:has(.am-tools[aria-expanded=true]) .am-dafwrap { min-height:130px; order:4 }
+  html.am-shell body .am-sub { font-size:13px }
+  html.am-shell body .am-head > div:first-child { flex:1 }
+}
+/* Open the map on demand. Keep the reading column centered until there is an explanation. */
+html.am-shell body.am-mode .am-mapbtn { display:inline-flex }
+html.am-shell body:not(.map-open) .am-map,
+html.am-shell body:has(.am-bare) .am-mapbtn { display:none }
+@media(min-width:900px){
+  html.am-shell body:not(.map-open) .am:not(.has-exp) { display:flex; max-width:860px }
+  html.am-shell body:not(.map-open) .am:not(.has-exp) .am-side { display:none }
+  html.am-shell body.map-open .am-exp.empty { display:none }
+}
