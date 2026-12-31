@@ -13,6 +13,104 @@ class QuietHandler(SimpleHTTPRequestHandler):
         pass
 
 
+def check_saved_words(page, go):
+    loc = page.locator
+    # Both spellings are identical, even with vowels. Save the second one.
+    go("Berakhot/2a/s14")
+    second = loc('#s14.cur [data-ph="4"] .fw[data-k="1"]')
+    expect(second).to_have_text("פָּרֵישׁ")
+    second.click()
+    loc("#wfWord [data-x=save]").click()
+    loc("#wfWord .wf-mw-open").click()
+    expect(loc(".mw-source")).to_have_text("Berachos 2a · Step 14")
+    loc(".mw-he").click()
+
+    def check_source(target):
+        expect(loc("#stepCounter")).to_contain_text("Step 14 of 19")
+        expect(loc(".word-source")).to_have_count(1)
+        expect(loc(".pa .word-source")).to_be_focused()
+        expect(target).to_be_focused()
+        expect(loc("#s14 .classic-mark.end")).to_be_visible()
+        page.evaluate("document.fonts.ready")
+        expect(target).to_be_in_viewport()
+        assert target.evaluate("""el => {
+          const r = el.getBoundingClientRect();
+          return r.top >= document.querySelector('#topbar').getBoundingClientRect().bottom &&
+                 r.bottom <= document.querySelector('#bottombar').getBoundingClientRect().top;
+        }""")
+        assert "/s14/word/" in page.url
+
+    check_source(second)
+    page.set_viewport_size(dict(width=320, height=568))
+    page.reload(wait_until="domcontentloaded")
+    check_source(second)
+    assert loc("#flowBtn").evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.set_viewport_size(dict(width=844, height=390))
+    page.evaluate("localStorage.setItem('gc2-settings', JSON.stringify({nikud:false, scale:1.3}))")
+    page.reload(wait_until="domcontentloaded")
+    check_source(second)
+    expect(second).to_have_text("פריש")
+    page.evaluate("localStorage.removeItem('gc2-settings')")
+    page.reload(wait_until="domcontentloaded")
+    expect(second).to_be_focused()
+    loc("#bbNext").click()
+    expect(loc("#s15.cur")).to_be_visible()
+    expect(loc(".word-source")).to_have_count(0)
+    assert page.url.endswith("/s15")
+    page.go_back()
+    expect(loc("#mwList")).to_be_visible()
+    page.once("dialog", lambda dialog: dialog.accept())
+    loc(".mw-del").click()
+    expect(loc(".mw-empty")).to_be_visible()
+
+    # Save the first occurrence from Ameilus. Check flashcards, keyboard and mode preference.
+    page.set_viewport_size(dict(width=390, height=844))
+    go("Berakhot/2a/ameilus")
+    loc('#amDaf [data-i="169"]').click(button="right")
+    loc("#amWord [data-x=save]").click()
+    go("words/cards")
+    loc("#mwCard").click()
+    loc(".mw-open a").press("Enter")
+    first = loc('#s14.cur [data-ph="3"] .fw[data-k="0"]')
+    check_source(first)
+    assert page.evaluate("JSON.parse(localStorage.getItem('gc2-mode'))") == "ameilus"
+    page.go_back()
+    expect(loc("#mwK")).to_be_visible()
+    loc("#mwK").click()
+    expect(loc(".mw-done")).to_be_visible()
+    print("Saved word, exact occurrence, reload, Back and flashcards passed")
+
+    # Older records lack coordinates. Keep existing card marks and explain ambiguous matches.
+    page.evaluate("""() => {
+        const old = ["פריש", "אמר", "קורין"].map(raw => ({raw, id:"Berakhot_2_a"}));
+        localStorage.setItem("gc-am3-mywords", JSON.stringify(old));
+    }""")
+    go("words")
+    expect(loc(".mw-st").first).to_have_text("Knew it")
+    loc(".mw-source").first.click()
+    expect(loc("#s14.cur .pa .word-source")).to_have_count(2)
+    expect(loc(".word-matches")).to_contain_text("2 matches")
+    second.click()
+    loc("#wfWord [data-position]").click()
+    expect(loc(".word-matches")).to_have_count(0)
+    expect(loc(".word-source")).to_have_count(1)
+    loc("#wfWord .wf-mw-open").click()
+    expect(loc(".mw-st").first).to_have_text("Knew it")
+    loc(".mw-he").first.click()
+    check_source(second)
+    page.go_back()
+    loc(".mw-he").nth(1).click()
+    expect(loc("#s5.cur .word-source")).to_be_visible()
+    loc(".word-matches a").click()
+    expect(loc("#s15.cur .word-source")).to_be_visible()
+    go("words")
+    loc(".mw-he").nth(2).click()
+    expect(loc("#s1.cur .word-source")).to_be_focused()
+    expect(loc(".word-matches")).to_have_count(0)
+    print("Older saves with one match, duplicates and multiple steps passed")
+
+
 def check(browser, base):
     context = browser.new_context(viewport={"width": 1024, "height": 576})
     page = context.new_page()
@@ -69,6 +167,7 @@ def check(browser, base):
     print("Bookmark, deep link, reload and Classic continuation passed")
 
     page.evaluate("localStorage.setItem('gc-am3-walk','1')")
+    check_saved_words(page, go)
     go("Shabbat/50a/ameilus")
     hints = loc('[data-act="hints"]')
     hints.click()
