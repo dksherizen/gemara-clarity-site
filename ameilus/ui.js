@@ -1,7 +1,7 @@
 // Ameilus v3 UI. Self-contained: mountAmeilus(root, ctx) renders one amud into `root` and owns
 // only elements inside it plus the word sheet it appends to document.body. The host passes data
 // and callbacks, so the same module can drop into Gemara Clarity behind a Shiur/Ameilus switch.
-import * as C from "./core.js?v=3.7.0";
+import * as C from "./core.js?v=3.7.1";
 import { AMW } from "./words.js?v=3.7.0";
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -184,7 +184,12 @@ export function mountAmeilus(root, ctx){
       const x = e.target.closest("[data-x]"); if (!x) return;
       if (x.dataset.x === "close") closeWord();
       if (x.dataset.x === "vowel") { vowelWord.add(i); render(); wordHelp(i); }
-      if (x.dataset.x === "save") { if (myWords.has(w)) myWords.remove(w); else myWords.add(Object.assign({ raw: w, v: t.v, id, gloss: g ? g.entry[1] : "" }, g && g.entry[1] ? null : ph && ph.entry[1] ? { gloss: voc(ph.entry[1]), src: "glossary phrase" } : ktShown ? { gloss: voc(ktShown.meaning), src: "key term" } : null)); wordHelp(i); } // no dictionary entry: keep the text the sheet showed, and where it came from (v99t)
+      if (x.dataset.x === "save") {
+        if (myWords.has(w)) myWords.remove(w);
+        else myWords.add(Object.assign({ raw: w, v: t.v, id, step: t.s + 1, phrase: t.ph, word: t.k, gloss: g ? g.entry[1] : "" },
+          g && g.entry[1] ? null : ph && ph.entry[1] ? { gloss: voc(ph.entry[1]), src: "glossary phrase" } : ktShown ? { gloss: voc(ktShown.meaning), src: "key term" } : null));
+        wordHelp(i);
+      }
     };
     // keep the word visible above the sheet
     const el = daf.querySelector(`[data-i="${i}"]`);

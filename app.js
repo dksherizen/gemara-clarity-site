@@ -929,7 +929,7 @@ async function renderClassics(focusId){
 // in Sugya Flow, a Classic's start and end steps are marked inside the amud (and the middle amudim of a longer one say so)
 function markClassics(c, a){
   if (!a || c.tab !== "steps") return;
-  clData("classics").then(C => {
+  return clData("classics").then(C => {
     if (!C || current !== c) return;
     for (const it of C.items) {
       const s = clAt(it.start), e = clAt(it.end), back = it.partOf || it.id, name = `<a href="#/classics/${esc(back)}">${esc(clName(it))}</a>`;
@@ -949,13 +949,13 @@ function markClassics(c, a){
 // My words (Oct 25 2026): the saved-words list and flashcards are their own screen
 // (#/words, #/words/cards; mywords.js). Ameilus still saves into the same list ("gc-am3-mywords"); Settings › Ameilus links here instead of listing them.
 let mwModP = null;
-const mwModule = () => mwModP || (mwModP = import("./mywords.js?v=1").catch(e => { mwModP = null; throw e; }));
+const mwModule = () => mwModP || (mwModP = import("./mywords.js?v=2").catch(e => { mwModP = null; throw e; }));
 function mwCount(){ try { const a = JSON.parse(localStorage.getItem("gc-am3-mywords") || "[]"); return Array.isArray(a) ? a.length : 0; } catch { return 0; } }
 function renderWords(sub){
   current = null; document.title = (sub === "cards" ? "Flashcards · " : "") + "My words · Gemara Clarity"; setChrome(false);
   if (!$("#view").querySelector(".mw")) $("#view").innerHTML = `<div class="mw"><div class="hero hero-h3 mw-hero"><h1>My words</h1><p>…</p></div></div>`;
   scrollTo(0, 0);
-  return mwModule().then(mod => { if (!/^#\/?words/i.test(location.hash)) return; mod.renderMyWords($("#view"), { esc, parseId, masInfo, hashFor, label }, sub); },
+  return mwModule().then(mod => { if (!/^#\/?words/i.test(location.hash)) return; mod.renderMyWords($("#view"), { esc, sourceLink }, sub); },
     () => { $("#view").innerHTML = `<div class="notice"><b>My words can’t open right now.</b><p>${navigator.onLine ? "Please try again." : "You’re offline. It opens once the app has been online once since this update."}</p><a class="btn" href="#/words">Try again</a></div>`; });
 }
 
@@ -1121,7 +1121,7 @@ function paged(){ return document.body.classList.contains("onestep"); }
 function syncPaged(){ // v4: one step at a time on every width (David, Oct 29: "one step at a time on the screen")
   const on = !!(current && current.analysis && current.tab === "steps" && !current.am && !current.choose && document.querySelector("#dafBody .steps .step"));
   document.body.classList.toggle("onestep", on);
-  if (on && !$(".step.cur") && $("#s1")) markCurrent(1);
+  if (on && !$(".step.cur") && $("#s1")) markCurrent(current.wordSource?.step || 1);
   else if (on) { const c = $(".step.cur"); c && updPager(+c.dataset.n, current.analysis.steps.length); }
 }
 /* v5: the sugya's shape as a row of pencil ticks, one per step in its kind colour; the current one is taller. Each tick goes to its step. */
@@ -1159,7 +1159,13 @@ function updPager(n, total){ // v4: the thin bottom bar: "5 of 24 · Kind" over 
   ticksSync(n, total);
   const bp = $("#bbPrev"), bn = $("#bbNext"); // v6: back and Next in the bottom bar move one step; Next names the kind of step it goes to
   if (bp) bp.disabled = n <= 1;
-  if (bn) { const nx = document.getElementById("s" + (n + 1)), nk = nx && $(".tname .ten", nx); bn.hidden = n >= total; bn.className = "bb-step bb-next" + (nx && /\bt-[a-z]+\b/.test(nx.className) ? " " + nx.className.match(/\bt-[a-z]+\b/)[0] : ""); /* v7: Next wears the colour of the step to come */ $("#bbNextT").textContent = nk ? `Next: ${nk.textContent.trim()}` : "Next"; bn.setAttribute("aria-label", `Go on to step ${n + 1}${nk ? `, ${nk.textContent.trim()}` : ""}`); }
+  if (bn) {
+    const nx = document.getElementById("s" + (n + 1)), nk = nx && $(".tname .ten", nx);
+    bn.hidden = n >= total;
+    bn.className = "bb-step bb-next" + (nx && /\bt-[a-z]+\b/.test(nx.className) ? " " + nx.className.match(/\bt-[a-z]+\b/)[0] : "");
+    $("#bbNextT").innerHTML = nk ? `Next<span class="bb-kind">: ${esc(nk.textContent.trim())}</span>` : "Next";
+    bn.setAttribute("aria-label", `Go on to step ${n + 1}${nk ? `, ${nk.textContent.trim()}` : ""}`);
+  }
   try { localStorage.setItem("gc5-pos", JSON.stringify({ id: current.id, n })); } catch {}
   flowPosSave(current.id, n);
   const f = $("#stepFill"); if (f) f.style.width = (total ? n / total * 100 : 0) + "%";
@@ -1266,10 +1272,10 @@ function dafEndHtml(){
   return `<nav class="dafend" aria-label="Other dapim"><span class="de-end">End of ${esc(label(current.m, current.i))}</span>${n ? `<a class="de-n" href="${hashFor(n.m, n.i)}">Continue to ${esc(label(n.m, n.i))} →</a>` : ""}${p ? `<a class="de-p" href="${hashFor(p.m, p.i)}">← ${esc(label(p.m, p.i))}</a>` : ""}</nav>`;
 }
 let dafOpening = null; // v99lb: the amud whose breakdown load has started (the boot re-open below skips it)
-async function openDaf(m, i, tab, choose){
+async function openDaf(m, i, tab, choose, wordSource = null){
   const id = refId(m, i);
   const same = current && current.id === id && !current.am;
-  current = { m, i, id, analysis: same ? current.analysis : null, source: same ? current.source : null, text: same ? current.text : null, tab: (tab && tab !== "text") ? tab : (same && current.tab !== "text" ? current.tab : null), choose: !!choose };
+  current = { m, i, id, wordSource, analysis: same ? current.analysis : null, source: same ? current.source : null, text: same ? current.text : null, tab: (tab && tab !== "text") ? tab : (same && current.tab !== "text" ? current.tab : null), choose: !!choose };
   document.title = `${label(m, i)} · Gemara Clarity`;
   pushHistory(id);
   setChrome(true); updateNav();
@@ -1338,13 +1344,28 @@ function renderDaf(){
     <div class="endnav" id="endnav"></div>`;
   // sidebar (desktop) mirrors the flow
   $("#sidebar").innerHTML = a && c.tab === "steps" ? flowHtml(a.steps) : "";
+  // Resolve before syncPaged selects a step and writes it to history.
+  const word = a && c.wordSource && highlightSource(c);
   wireDaf();
   const retry = $("#retryAmud");
   if (retry) retry.onclick = () => { current = null; route(); };
   if (c.tab === "text" || !a) renderText();
   const p = neighbor(c.m, c.i, -1), n = neighbor(c.m, c.i, 1);
   $("#endnav").innerHTML = `${p ? `<a class="de-p" href="${hashFor(p.m, p.i)}">← ${label(p.m, p.i)}</a>` : ""}${n ? `<a class="de-n" href="${hashFor(n.m, n.i)}">${label(n.m, n.i)} →</a>` : ""}`;
-  markMishnah(); markClassics(c, a);
+  markMishnah();
+  const classics = markClassics(c, a);
+  if (word) requestAnimationFrame(() => {
+    if (!word.isConnected || !c.wordSource || !word.closest(".step.cur") || !$("#sheet").hidden) return;
+    word.focus({ preventScroll: true });
+    const center = () => word.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+    center();
+    // Classics can insert a banner above the phrase after the first paint. Respect any intervening scroll.
+    const y = scrollY;
+    Promise.all([classics, document.fonts.ready]).then(() => {
+      if (document.activeElement === word && scrollY === y) center();
+    });
+    announce(`Step ${c.wordSource.step} of ${a.steps.length}. Highlighted ${word.textContent}. ${$(".word-matches")?.textContent || ""}`);
+  });
   if (pendingJump && a && pendingJump.id === c.id && c.tab === "steps") { const k = pendingJump.resume && pendingJump.n >= a.steps.length ? 1 : pendingJump.n; pendingJump = null; if (k > 1) setTimeout(() => { const el = document.getElementById("s" + k); if (!el || current !== c) return; toggleStep(el, true); jumpTo(k); }, 0); }
   miAfterRender(c, a);
 }
@@ -1501,6 +1522,11 @@ function observeSteps(){
 }
 function markCurrent(n){
   if (!current || !current.analysis) return;
+  if (current.wordSource && n !== current.wordSource.step) {
+    current.wordSource = null;
+    $$(".word-source").forEach(w => w.classList.remove("word-source"));
+    $(".word-matches")?.remove();
+  }
   const total = current.analysis.steps.length;
   $$(".step.cur").forEach(x => x.classList.remove("cur")); const el = document.getElementById("s" + n); el && el.classList.add("cur");
   $$(".fnode.cur, .strip button.cur").forEach(x => { x.classList.remove("cur"); x.removeAttribute("aria-current"); });
@@ -1518,7 +1544,7 @@ function stepAddr(n){
   if (!current || current.am || current.tab !== "steps") return;
   if (history.state && history.state.gcSheet) { stepAddr.p = n; return; } // a sheet's own history entry is on top (closeSheet is about to go back): write the step once it is gone
   stepAddr.p = 0;
-  const base = encodeURI(hashFor(current.m, current.i)), h = location.hash, to = base + "/s" + n;
+  const base = encodeURI(hashFor(current.m, current.i)), h = location.hash, to = base + "/s" + n + wordSuffix(current.wordSource);
   if (h === to || (h !== base && !h.startsWith(base + "/"))) return; // already there, or the address has moved on to somewhere else
   try { history.replaceState(history.state, "", to); } catch {}
 }
@@ -1536,7 +1562,7 @@ window.addEventListener("scroll", () => {
    reading glossary in data/glossary.json). It reads the same breakdown the Shiur view loads (loadCloudAnalysis),
    mounts into #view, hides the bottom bar and the flow sidebar (it has its own bar and sugya map), and is torn
    down by the router on any other route. Nothing here changes how Shiur loads or looks. */
-const AM_VER = "3.7.0", AM_SKEY = "gc-am3-settings";
+const AM_VER = "3.7.1", AM_SKEY = "gc-am3-settings";
 let amMounted = null, amModP = null, amGlossP = null, pendingJump = null;
 const amPrefs = () => { try { return Object.assign({ bare: false }, JSON.parse(localStorage.getItem(AM_SKEY) || "{}")); } catch { return { bare: false }; } };
 function amModule(){ return amModP || (amModP = import(`./ameilus/ui.js?v=${AM_VER}-help-reading`).catch(e => { amModP = null; throw e; })); }
@@ -1561,7 +1587,11 @@ function wfSheet(){
   let el = document.getElementById("wfWord");
   if (!el) {
     el = document.createElement("section"); el.id = "wfWord"; el.className = "am-word wf-word"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Word help"); el.setAttribute("aria-describedby", "wfBody"); el.hidden = true;
-    el.addEventListener("click", e => { if (e.target.closest("[data-x=close]")) return closeWordFlow(); if (e.target.closest("[data-x=save]")) wfSave(el); });
+    el.addEventListener("click", e => {
+      if (e.target.closest("[data-x=close]")) return closeWordFlow();
+      const save = e.target.closest("[data-x=save]");
+      if (save) wfSave(el, save.hasAttribute("data-position"));
+    });
     document.body.appendChild(el);
   }
   return el;
@@ -1569,18 +1599,78 @@ function wfSheet(){
 let wfKbd = null; // e5: the word whose help was opened from the keyboard; closing puts focus back on it
 function closeWordFlow(){ const el = document.getElementById("wfWord"), back = wfKbd, inSheet = !!(el && el.contains(document.activeElement)); wfKbd = null; if (el) el.hidden = true; document.querySelectorAll(".pa .fw.on").forEach(x => x.classList.remove("on")); if (back && back.isConnected && inSheet) back.focus({ preventScroll: true }); }
 function wfOpen(){ const el = document.getElementById("wfWord"); return !!(el && !el.hidden); }
-/* words (Oct 29 2026): Sugya Flow saves to My words too. Same list and record shape as Ameilus (ameilus/ui.js myWords: {raw, v, id, gloss[, src]},
-   newest first, one per raw, at most 500), so it shows in #/words and the flashcards and acct.js syncs it like any other saved word.
-   A second tap keeps it saved (removing is done in My words). */
+/* Sugya Flow and Ameilus share My words. The step is one-based like the reader URL. Phrase and word are zero-based like heWords.
+   Keep one record per raw word, newest first, at most 500. acct.js syncs the whole record. */
+function wordSuffix(w){
+  if (!w || !wfLetters(w.raw)) return "";
+  const exact = [w.phrase, w.word].every(i => Number.isSafeInteger(i) && i >= 0);
+  return "/word/" + encodeURIComponent(wfLetters(w.raw)) + (exact ? `/${w.phrase}/${w.word}` : "");
+}
+function sourceLink(w){
+  const p = w.id && parseId(String(w.id));
+  if (!p || !masInfo(p.m) || !Number.isInteger(p.i)) return null;
+  const step = Number.isSafeInteger(w.step) && w.step > 0 ? w.step : null;
+  return { href: hashFor(p.m, p.i, (step ? "/s" + step : "/steps") + wordSuffix(w)),
+    t: label(p.m, p.i) + (step ? " · Step " + step : "") };
+}
+function highlightSource(c){
+  const w = c.wordSource;
+  const card = document.getElementById("s" + w.step);
+  const exact = card && $(`.ph[data-ph="${w.phrase}"] .pa .fw[data-k="${w.word}"]`, card);
+  let hits;
+  if (exact && wfLetters(exact.textContent) === w.raw) hits = [exact];
+  else {
+    // Old saves only identified the amud. Never highlight a different word if an edition changed.
+    const matches = $$("#dafBody .pa .fw").filter(el => wfLetters(el.textContent) === w.raw);
+    if (!matches.length) {
+      c.wordSource = null;
+      if (card) pendingJump = { id: c.id, n: w.step };
+      toast("This word couldn’t be found in the current text.");
+      return null;
+    }
+    const stepOf = el => +el.closest(".step").dataset.n;
+    const steps = [...new Set(matches.map(stepOf))];
+    const step = steps.includes(w.step) ? w.step : steps[0];
+    c.wordSource = { raw: w.raw, step };
+    hits = matches.filter(el => stepOf(el) === step);
+    if (matches.length > 1) {
+      const next = steps[(steps.indexOf(step) + 1) % steps.length];
+      const href = hashFor(c.m, c.i, "/s" + next + wordSuffix(c.wordSource));
+      hits[0].closest(".ph").insertAdjacentHTML("afterend", `<div class="word-matches">
+        <span>${matches.length} matches on this amud. Tap a highlighted word to save its position.</span>
+        ${steps.length > 1 ? `<a href="${esc(href)}">Next match · Step ${next}</a>` : ""}
+      </div>`);
+    }
+  }
+  hits.forEach(el => el.classList.add("word-source"));
+  const first = hits[0];
+  $$(".pa .fw", first.closest(".step")).forEach(el => el.tabIndex = el === first ? 0 : -1);
+  return first;
+}
 const WF_MW = "gc-am3-mywords";
 const wfMwAll = () => { try { const a = JSON.parse(localStorage.getItem(WF_MW) || "[]"); return Array.isArray(a) ? a : []; } catch { return []; } };
-const wfMwHas = raw => wfMwAll().some(x => x && x.raw === raw);
-const wfSaveHtml = saved => saved
-  ? `<button class="chip" data-x="save" aria-pressed="true">Saved ✓</button><a class="wf-mw-open" href="#/words">See My words</a>`
-  : `<button class="chip" data-x="save" aria-pressed="false">+ <span class="he" lang="he">המילים שלי</span> · My words</button>`;
-function wfSave(sheet){
+function wfSaveHtml(saved, choosePosition){
+  if (!saved) return `<button class="chip" data-x="save" aria-pressed="false">+ <span class="he" lang="he">המילים שלי</span> · My words</button>`;
+  const button = choosePosition ? `<button class="chip" data-x="save" data-position>Save this position</button>`
+    : `<button class="chip" data-x="save" aria-pressed="true">Saved ✓</button>`;
+  return button + `<a class="wf-mw-open" href="#/words">See My words</a>`;
+}
+function wfSave(sheet, choosePosition){
   const rec = sheet._mw; if (!rec) return;
-  if (!wfMwHas(rec.raw)) { try { const a = wfMwAll().filter(y => y && y.raw !== rec.raw); a.unshift(rec); localStorage.setItem(WF_MW, JSON.stringify(a.slice(0, 500))); } catch (e) { console.warn("My words: could not save", e); return; } }
+  const words = wfMwAll().filter(Boolean), saved = words.find(w => w.raw === rec.raw);
+  if (!saved) words.unshift(rec);
+  else if (choosePosition && saved.id === rec.id) {
+    // Retain the original meaning, order and flashcard marks when resolving an older save.
+    Object.assign(saved, { step: rec.step, phrase: rec.phrase, word: rec.word, v: rec.v });
+  } else return;
+  try { localStorage.setItem(WF_MW, JSON.stringify(words.slice(0, 500))); }
+  catch { toast("Couldn’t save this word on this device."); return; }
+  if (choosePosition && current?.id === rec.id) {
+    current.wordSource = { ...rec, raw: wfLetters(rec.raw) };
+    $$(".word-source:not(.on)").forEach(el => el.classList.remove("word-source"));
+    $(".word-matches")?.remove();
+    stepAddr(rec.step);
+  }
   const acts = sheet.querySelector(".am-word-acts"); if (acts) acts.innerHTML = wfSaveHtml(true);
   const b = sheet.querySelector("[data-x=save]"); if (b) b.focus({ preventScroll: true });
 }
@@ -1615,12 +1705,15 @@ async function wordHelpFlow(el, kbd){
     ((a.steps[s] || {}).keyTerms || []).forEach(consider);
     if (!kts.length) (a.steps || []).forEach((o, si) => { if (si !== s && kts.length < 1) (o.keyTerms || []).forEach(x => { if (!kts.length) consider(x); }); });
     parts.push(...kts);
-    if (w) mw = Object.assign({ raw: w, v: i != null ? T[i].v : C.unvowel(shown), id: c.id, gloss: g ? g.entry[1] : "" }, g && g.entry[1] ? null : phr && phr.entry[1] ? { gloss: wfV(phr.entry[1], gloss), src: "glossary phrase" } : ktShown ? { gloss: wfV(ktShown.meaning, gloss), src: "key term" } : null); // the same fallbacks as Ameilus's save (v99t)
+    if (w) mw = Object.assign({ raw: w, v: i != null ? T[i].v : C.unvowel(shown), id: c.id, step: s + 1, phrase: ph, word: k, gloss: g ? g.entry[1] : "" },
+      g && g.entry[1] ? null : phr && phr.entry[1] ? { gloss: wfV(phr.entry[1], gloss), src: "glossary phrase" } : ktShown ? { gloss: wfV(ktShown.meaning, gloss), src: "key term" } : null);
   }
   const sheet = wfSheet(); sheet._mw = mw;
+  const saved = mw && wfMwAll().find(x => x && x.raw === mw.raw);
+  const choosePosition = saved && saved.id === c.id && el.classList.contains("word-source") && $(".word-matches");
   sheet.innerHTML = `<div class="am-word-head"><div class="am-word-w" dir="rtl" lang="he">${esc(shown)}</div><button class="iconbtn" data-x="close" aria-label="Close word help">✕</button></div>
     <div class="am-word-body" id="wfBody">${parts.length ? parts.join("") : `<p class="am-none">${C ? "No entry yet for this word. We'd rather leave it blank than guess." : "Word help couldn’t load just now. Check your connection and tap the word again."}</p>`}</div>${mw ? `
-    <div class="am-word-acts">${wfSaveHtml(wfMwHas(mw.raw))}</div>` : ""}`;
+    <div class="am-word-acts">${wfSaveHtml(saved, choosePosition)}</div>` : ""}`;
   sheet.hidden = false;
   wfKbd = kbd ? el : null; if (kbd) { const x = sheet.querySelector("[data-x=close]"); if (x) x.focus({ preventScroll: true }); }
   // keep the tapped word in view above the sheet: the page scrolls, nothing in it moves
@@ -1770,13 +1863,19 @@ function route(keepScroll){
   if (extra === "review") { location.replace(hashFor(m, i, modePref() ? "" : "/shiur")); return; }
   if (extra === "daf") return renderDafView(m, i, parts[3] === "plain"); // …/daf/plain: from Ameilus, no step colours or links
   if (extra === "ameilus") { if (keepScroll && amMounted && current && current.am && current.id === refId(m, i)) return; return renderAmeilus(m, i); }
-  const sj = /^s(\d+)$/.exec(extra || ""); if (sj && !keepScroll) pendingJump = { id: refId(m, i), n: +sj[1] };
+  const sj = /^s(\d+)$/.exec(extra || "");
+  const wordSource = (sj || extra === "steps") && parts[3] === "word" && wfLetters(parts[4])
+    ? { step: sj ? +sj[1] : 0, raw: wfLetters(parts[4]), phrase: +parts[5], word: +parts[6] } : null;
+  if (wordSource) pendingJump = null;
+  else if (sj && !keepScroll) pendingJump = { id: refId(m, i), n: +sj[1] };
   else if (!keepScroll && !(current && current.id === refId(m, i) && !current.am)) { const n = flowPos(refId(m, i)); pendingJump = n > 1 ? { id: refId(m, i), n, resume: true } : null; }
   if (keepScroll && current && current.id === refId(m, i)) { const y = scrollY; renderDaf(); scrollTo(0, y); return; }
   // which way to open: an explicit Shiur link (/shiur, /s<n>) is a choice; a plain link follows the remembered
   // choice; with none remembered, an amud that Ameilus can open asks first (amud chooser)
   const explicit = extra === "steps" || extra === "shiur" || !!sj, id = refId(m, i); // home3b: /steps, with the old /shiur kept as an alias
   const canAm = !cloudLoaded || !cloudIds.size || hasBreakdown(id);
+  // Looking up a saved word shouldn't change the learner's preferred mode.
+  if (wordSource) return openDaf(m, i, null, false, wordSource);
   if (explicit) setModePref("shiur");
   else if (canAm && modePref() === "ameilus") { location.replace(hashFor(m, i, "/ameilus")); return; }
   else if (canAm && !modePref()) return openDaf(m, i, null, true);
@@ -2487,7 +2586,8 @@ registerHelp({ id:"saved", group:"Your things", order:1, icon:"bookmark", where:
   title:"Bookmarks, history and My words", sub:"Find your way back.",
   body:["Tap **Bookmark** to save the whole amud. Reopening follows your recent place. Use Share for a link to a particular step.",
     "The home screen lists your bookmarks, the dapim you **Recently learned**, and **My words**.",
-    "My words is also in the Menu. It holds the words you saved in Ameilus, with flashcards to practise them.",
+    "Tap a word in Sugya Flow or long-press one in Ameilus to save it to **My words**. Open My words from the Menu to practise with flashcards.",
+    "Choose a saved word to see it highlighted in its original step in Sugya Flow. If an older save has several matches, tap the right one and choose **Save this position**.",
     "Sign in from the Menu to have all this on your other devices too."],
   labels:["Bookmark", "Recently learned", "My words", "flashcards"] });
 registerHelp({ id:"offline", group:"Your things", order:2, icon:"offline", where:["home"],

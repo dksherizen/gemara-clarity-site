@@ -10,17 +10,18 @@ const LEAD = /^[״"“”'‘(\[]+/;
 const TRAIL = /[,.:;?!״"“”'’)\]—–]+$/;
 
 /** Every word of the amud in order: v = vowelled word, raw = unvowelled, lead/trail = punctuation
- *  around it in our (vocalized) edition, s = step index, ph = phrase index. */
+ *  around it in our (vocalized) edition, s = step index, ph = phrase index, k = word index within the phrase. */
 export function tokenize(steps){
   const out = [];
   (steps || []).forEach((st, s) => (st.phrases || []).forEach((p, ph) => {
+    let k = 0;
     String(p.aramaic || "").replace(/<[^>]+>/g, " ").replace(/\u05BE/g, " ").split(/\s+/).filter(Boolean).forEach(frag => {
       if (!HEB.test(frag)) { const last = out[out.length - 1]; if (last && last.s === s) last.trail += frag; return; }
       const lead = (frag.match(LEAD) || [""])[0];
       let rest = frag.slice(lead.length);
       const trail = (rest.match(TRAIL) || [""])[0];
       const v = rest.slice(0, rest.length - trail.length);
-      out.push({ v, raw: unvowel(v), lead, trail, s, ph });
+      out.push({ v, raw: unvowel(v), lead, trail, s, ph, k: k++ });
     });
   }));
   return out;
