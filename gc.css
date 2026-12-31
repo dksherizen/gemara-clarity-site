@@ -2854,6 +2854,9 @@ html body.onestep .step.cur .ph { background:var(--L-surface); border-color:var(
 html body.onestep .step.cur .ph:nth-child(even) { background:#f8f6ef }
 html body.onestep .step.cur .ph .pa { color:var(--L-ink); font-family:"Frank Ruhl Libre",serif; line-height:1.75; direction:rtl }
 html body.onestep .step.cur .ph .pe { color:var(--L-ink-2); font:400 clamp(18px,calc(20px * var(--scale)),34px)/1.52 var(--book); unicode-bidi:isolate }
+html body.onestep:not(.no-colors):not(.no-kindtext) .step.cur .ph :is(.pa,.pe) {
+  color:color-mix(in srgb,var(--c) 80%,var(--text));
+}
 html body.onestep .step.cur .ph:hover { background:var(--L-soft) }
 html body.onestep .step.cur .sbody > .classic-mark.end { margin:6px 14px 12px; padding:10px 12px; border-left:3px solid #936435; background:#f6eddc; color:#573919 }
 html body .modebar .mb-o { background:transparent; box-shadow:none; border-radius:0; border:0; border-bottom:2px solid transparent }

@@ -664,7 +664,7 @@ function openSettings(){
     ${sw("translation","English translation","Beside each phrase")}
     ${sw("nikud","Vowels (nikud)","Turn off to practice reading plain text")}
     ${sw("colors","Step colors")}
-    ${sw("kindtext","Color the text","Tint the Hebrew and English with each step's color.")}
+    ${sw("kindtext","Color the text","Tint Hebrew and English when Step colors is on.")}
     ${sw("notes","Phrase notes")}
     ${sw("logic","Logic details","Trigger words, what attacks what, how it is resolved")}
     ${sw("expandAll","Open every explanation","Otherwise tap a step to open it")}
@@ -1121,7 +1121,7 @@ function paged(){ return document.body.classList.contains("onestep"); }
 function syncPaged(){ // v4: one step at a time on every width (David, Oct 29: "one step at a time on the screen")
   const on = !!(current && current.analysis && current.tab === "steps" && !current.am && !current.choose && document.querySelector("#dafBody .steps .step"));
   document.body.classList.toggle("onestep", on);
-  if (on && !$(".step.cur") && $("#s1")) markCurrent(current.wordSource?.step || 1);
+  if (on && !$(".step.cur") && $("#s1")) markCurrent(current.wordSource?.step || current.flowStep || 1);
   else if (on) { const c = $(".step.cur"); c && updPager(+c.dataset.n, current.analysis.steps.length); }
 }
 /* v5: the sugya's shape as a row of pencil ticks, one per step in its kind colour; the current one is taller. Each tick goes to its step. */
@@ -1522,6 +1522,7 @@ function observeSteps(){
 }
 function markCurrent(n){
   if (!current || !current.analysis) return;
+  current.flowStep = n; // Keep the same step when settings rebuild the reader.
   if (current.wordSource && n !== current.wordSource.step) {
     current.wordSource = null;
     $$(".word-source").forEach(w => w.classList.remove("word-source"));
