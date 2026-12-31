@@ -23,16 +23,15 @@ function order(words, c){
 }
 let S = null; // the flashcard round in progress (kept while the app is open)
 export function renderMyWords(view, D, sub){
-  const { esc, parseId, masInfo, hashFor, label } = D;
+  const { esc, sourceLink } = D;
   const cardsMode = sub === "cards";
   const all = store.all(), c = cards();
   // prune marks of words no longer on the list; note when a word was first seen here
   let ch = false; const live = new Set(all.map(w => w.raw));
   for (const k of Object.keys(c)) if (!live.has(k)) { delete c[k]; ch = true; }
   if (ch) putCards(c);
-  const src = w => { const p = w.id ? parseId(String(w.id)) : null; return p && masInfo(p.m) ? { href: hashFor(p.m, p.i, "/ameilus"), t: label(p.m, p.i) } : null; };
   const tabs = `<nav class="mw-tabs" aria-label="My words"><a href="#/words" class="mw-tab"${cardsMode ? "" : ' aria-current="page"'}>List</a><a href="#/words/cards" class="mw-tab"${cardsMode ? ' aria-current="page"' : ""}>Flashcards</a></nav>`;
-  const empty = `<div class="mw-empty"><p><b>No words yet.</b></p><p>In Ameilus, long-press any word, then tap “Add to My words”. It shows up here, ready for flashcards.</p></div>`;
+  const empty = `<div class="mw-empty"><p><b>No words yet.</b></p><p>Tap a word in Sugya Flow or long-press one in Ameilus, then save it to My words.</p></div>`;
   const sumOf = () => { const a = store.all(), cc = cards(), l = a.filter(w => status(cc[w.raw]) === "learning").length, k = a.filter(w => status(cc[w.raw]) === "known").length, n = a.length - l - k;
     return a.length ? `${a.length} ${a.length === 1 ? "word" : "words"} · ${l} still learning · ${k} known${n ? ` · ${n} new` : ""}` : "Words you save while you learn."; };
   const sumLine = sumOf();
@@ -53,9 +52,10 @@ export function renderMyWords(view, D, sub){
     const paint = () => {
       const q = strip(body.querySelector("#mwQ").value.trim()), cc = cards();
       const L = q ? store.all().filter(w => strip(w.raw).includes(q) || strip(w.v).includes(q) || strip(w.gloss).includes(q)) : store.all();
-      body.querySelector("#mwList").innerHTML = L.map(w => { const s = src(w), st = status(cc[w.raw]);
-        return `<li class="mw-it"><div class="mw-tx"><span class="he mw-he" lang="he">${esc(w.v || w.raw)}</span><span class="mw-en">${w.gloss ? esc(w.gloss) : '<span class="mw-none">No meaning saved</span>'}</span>
-          <span class="mw-meta">${s ? `<a href="${s.href}">${esc(s.t)}</a>` : ""}<span class="mw-st st-${st}">${STAT[st]}</span></span></div>
+      body.querySelector("#mwList").innerHTML = L.map(w => { const s = sourceLink(w), st = status(cc[w.raw]);
+        const text = `<span class="he mw-he" lang="he">${esc(w.v || w.raw)}</span><span class="mw-en">${w.gloss ? esc(w.gloss) : '<span class="mw-none">No meaning saved</span>'}</span>
+          <span class="mw-meta">${s ? `<span class="mw-source">${esc(s.t)}</span>` : ""}<span class="mw-st st-${st}">${STAT[st]}</span></span>`;
+        return `<li class="mw-it">${s ? `<a class="mw-tx" href="${esc(s.href)}">${text}</a>` : `<div class="mw-tx">${text}</div>`}
           <button type="button" class="mw-del" data-raw="${esc(w.raw)}" aria-label="Delete ${esc(w.gloss || w.raw)} from My words"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`; }).join("")
         + (q && !L.length ? `<li class="mw-nomatch">Nothing matches “${esc(q)}”.</li>` : "");
     };
@@ -87,7 +87,7 @@ export function renderMyWords(view, D, sub){
           <p class="small">Words you’re still learning come first next round.</p></div>`;
         body.querySelector("#mwAgain").onclick = () => { newRound(false); paint(); };
         return; }
-      const w = byRaw.get(S.q[0]) || {}, s = src(w), st = status(cards()[w.raw]);
+      const w = byRaw.get(S.q[0]) || {}, s = sourceLink(w), st = status(cards()[w.raw]);
       body.innerHTML = `<div class="mw-cards">
         <div class="mw-bar"><span class="mw-n" id="mwN">${S.q.length} left in this round</span>
           <button type="button" class="btn" id="mwShuf" aria-pressed="${S.shuffled}">Shuffle</button></div>
@@ -97,7 +97,7 @@ export function renderMyWords(view, D, sub){
           ${S.flipped ? `<span class="mw-mean">${w.gloss ? esc(w.gloss) : "No meaning was saved for this word."}</span>${s ? `<span class="mw-from">from ${esc(s.t)}</span>` : ""}` : `<span class="mw-tip">Tap to show the meaning</span>`}
         </button>
         <div class="mw-row mw-marks"${S.flipped ? "" : " hidden"}><button type="button" class="btn mw-again" id="mwL">Still learning</button><button type="button" class="btn primary mw-knew" id="mwK">Knew it</button></div>
-        ${s && S.flipped ? `<p class="small mw-open"><a href="${s.href}">Open ${esc(s.t)} in Ameilus</a></p>` : ""}
+        ${s && S.flipped ? `<p class="small mw-open"><a href="${esc(s.href)}">Open ${esc(s.t)} in Sugya Flow</a></p>` : ""}
       </div>`;
       body.querySelector("#mwCard").onclick = () => { S.flipped = !S.flipped; paint(); const k = body.querySelector(S.flipped ? "#mwK" : "#mwCard"); k && k.focus({ preventScroll: true }); };
       body.querySelector("#mwShuf").onclick = () => { newRound(true); paint(); };

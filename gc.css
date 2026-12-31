@@ -1214,6 +1214,10 @@ body.theme-dark .clx-seder{box-shadow:none}
 .pa .fw{cursor:pointer;border-radius:4px;-webkit-tap-highlight-color:transparent}
 .pa .fw.on{background:var(--panel-2);box-shadow:0 0 0 2px var(--panel-2)}
 @media (hover:hover) and (pointer:fine){.pa .fw:hover{background:var(--panel-2);box-shadow:0 0 0 2px var(--panel-2)}}
+.pa .fw.word-source{background:#ffe49a;color:#372307;box-shadow:0 0 0 2px #ffe49a,0 2px 0 2px #956008;scroll-margin-bottom:64px}
+@media (forced-colors:active){.pa .fw.word-source{outline:2px solid Highlight}}
+.word-matches{display:flex;align-items:center;flex-wrap:wrap;gap:0 12px;padding:8px 15px;border-block:1px solid var(--L-rule);background:#fff5d9;color:#593f0f;font-size:15px}
+.word-matches a{display:inline-flex;align-items:center;min-height:44px}
 .wf-word{z-index:37}
 @media (min-width:1100px){.wf-word{bottom:calc(84px + env(safe-area-inset-bottom))}} /* Sugya Flow has no --bar-h (that is Ameilus's); sit above the floating bottom bar */
 
@@ -1391,11 +1395,13 @@ body.no-colors .mi-n,body.no-colors .mi-bt b{color:var(--text)}
 .mw-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .mw-it{display:flex;align-items:center;gap:10px;padding:12px 8px 12px 16px;border:1px solid var(--border);border-radius:var(--radius);background:var(--panel)}
 .mw-tx{flex:1;min-width:0;display:grid;gap:2px}
+a.mw-tx{color:inherit;text-decoration:none;border-radius:4px}
+a.mw-tx:is(:hover,:focus-visible) .mw-he{color:var(--accent)}
 .mw-he{font-size:calc(24px * var(--scale));line-height:1.35;text-align:left;direction:rtl;justify-self:start}
 .mw-en{font-size:16px;font-weight:600;overflow-wrap:anywhere}
 .mw-none{color:var(--muted);font-weight:500;font-style:normal}
 .mw-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px;color:var(--muted)}
-.mw-meta a{display:inline-flex;align-items:center;min-height:28px;font-weight:650}
+.mw-source{color:var(--accent);font-weight:650;text-decoration:underline;text-underline-offset:3px}
 .mw-st,.mw-tag{display:inline-block;padding:2px 9px;border-radius:3px;font-size:12px;font-weight:750;border:1px solid var(--border);color:var(--muted)}
 .mw-st.st-learning,.mw-tag.st-learning{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
 .mw-st.st-known,.mw-tag.st-known{color:var(--good);border-color:color-mix(in srgb,var(--good) 45%,transparent)}
@@ -2471,7 +2477,7 @@ html body :is(.rt-n, .ml, .am-walk-k, .am-ex-k, .am-mapsub, .am-nt,
   .clx-eyebrow, .clx-cn, .clx-status, .clx-ss, .clx-mc, .clx-ref, .clx-meta,
   .clx details summary, .clx dt, .mw-meta, .mw-st, .mw-tag, .mw-from) { font-size: max(14px, 1em); }
 html body :is(.clx-chip, .clx .cl-seg button, .clx-row .cl-go .btn, .clx summary,
-  .mw-meta a, .am-node, .side-hide) { min-height: 44px; }
+  .mw-tx, .am-node, .side-hide) { min-height: 44px; }
 html body :is(.wf-title, .wf-mean, .am-word-mean, .am-walk-p) { font-size: max(14px, 1em); }
 html body .flow .mbadge, html body .flow .mbadge .he { font-size: 14px; }
 html body .am-title .am-entitle { position: static; order: 0; clip: auto; clip-path: none; overflow: visible; white-space: normal; font: inherit; color: var(--L-ink); width: auto; height: auto; }
@@ -2868,10 +2874,14 @@ html body .am-daf .w.mark { background:var(--L-accent); color:white }
 }
 @media(max-width:430px){
   html body .am-title .am-hetitle,html body .bottombar .sc-k { display:none }
+  html body .bottombar .sbar { min-width:max-content }
+  html body .bottombar .bb-next { flex-shrink:1; min-width:44px; padding-inline:10px }
   html body .am-headnav .am-dafbtn { padding:5px; margin:0 }
   html body .am-main .pgsize { margin-top:0 }
   html body .headbar { flex-wrap:wrap }
+  html body .headbar .headactions { max-width:100%; min-width:0 }
 }
+@media(max-width:374px){html body .bb-next .bb-kind { display:none }}
 /* Limit the toolbar, including coaching and error messages, independently of text size. */
 html.am-shell body .am-bar { max-height:35dvh; overflow-y:auto; overscroll-behavior:contain }
 html.am-shell body .am-bar .am-hintpanel { display:flex; overflow-x:auto; flex-wrap:nowrap; justify-content:flex-start; max-width:100%; width:fit-content }
