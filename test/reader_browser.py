@@ -150,6 +150,27 @@ def check(browser, base):
         expect(loc("#stepCounter")).to_contain_text("Step 7 of 19")
         assert page.url.endswith("/s7")
 
+    def colors():
+        return loc("#s7.cur .ph").first.evaluate("""row =>
+          ['.pa','.pe'].map(s => getComputedStyle(row.querySelector(s)).color)""")
+
+    step7()
+    tinted = colors()
+    assert tinted[0] == tinted[1]
+    loc("#settingsBtn").click()
+    loc('[data-pm="settings"]').click()
+    for setting in ("kindtext", "colors"):
+        toggle_color = loc(f'label:has([data-set="{setting}"])')
+        toggle_color.click()
+        step7()
+        assert all(a != b for a,b in zip(tinted, colors()))
+        toggle_color.click()
+        step7()
+        assert colors() == tinted
+    loc("#sheetClose").click()
+    step7()
+    print("Hebrew and English step colors and position passed")
+
     for state in ("true", "false"):
         step7()
         loc("#bmBtn").click()
